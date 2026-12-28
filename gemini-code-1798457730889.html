@@ -1,0 +1,512 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>シュート・パスコース遮蔽シミュレーター</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #111827;
+      --card: #1e293b;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-2: #f97316;
+      --danger: #ef4444;
+      --border: rgba(255, 255, 255, 0.12);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Hiragino Sans", "Noto Sans JP", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+
+    .app {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 20px;
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 1.35rem;
+      letter-spacing: 0.02em;
+    }
+
+    .subtitle {
+      margin: 2px 0 0;
+      color: var(--muted);
+      font-size: 0.88rem;
+    }
+
+    .mode-switch {
+      display: inline-flex;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 4px;
+      gap: 4px;
+    }
+
+    .mode-btn {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      padding: 8px 14px;
+      border-radius: 7px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: 0.15s ease;
+    }
+
+    .mode-btn.active {
+      background: var(--accent);
+      color: #062033;
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1.55fr) minmax(300px, 1fr);
+      gap: 16px;
+      align-items: start;
+    }
+
+    @media (max-width: 960px) {
+      .layout {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+    }
+
+    .canvas-wrap {
+      position: relative;
+      width: 100%;
+      border-radius: 10px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      background: #14532d;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: auto;
+      touch-action: none;
+      cursor: grab;
+    }
+
+    canvas:active {
+      cursor: grabbing;
+    }
+
+    .canvas-hint {
+      margin-top: 8px;
+      font-size: 0.82rem;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .controls {
+      display: grid;
+      gap: 14px;
+    }
+
+    .control-group {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+    }
+
+    .control-label {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      font-size: 0.9rem;
+      margin-bottom: 6px;
+    }
+
+    .control-value {
+      font-weight: 700;
+      color: var(--accent);
+      font-variant-numeric: tabular-nums;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    .presets {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 8px;
+    }
+
+    .preset-btn {
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--text);
+      padding: 4px 8px;
+      border-radius: 6px;
+      font-size: 0.78rem;
+      cursor: pointer;
+    }
+
+    .preset-btn:hover {
+      border-color: var(--accent);
+    }
+
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .metric {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+    }
+
+    .metric-label {
+      font-size: 0.76rem;
+      color: var(--muted);
+    }
+
+    .metric-val {
+      font-size: 1.15rem;
+      font-weight: 700;
+      margin-top: 2px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .lane-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+    }
+
+    .lane-card h2 {
+      margin: 0 0 8px;
+      font-size: 0.95rem;
+    }
+
+    .lane-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.86rem;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .lane-table th,
+    .lane-table td {
+      padding: 6px 8px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      text-align: left;
+    }
+
+    .lane-table th {
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .lane-table td:last-child {
+      text-align: right;
+      font-weight: 700;
+      color: var(--accent-2);
+    }
+
+    .lane-table tr.behind td {
+      opacity: 0.45;
+    }
+
+    .lane-table tr.behind td:last-child {
+      color: var(--muted);
+      font-weight: 500;
+    }
+
+    .inset-card {
+      margin-top: 12px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+    }
+
+    .inset-title {
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    .note {
+      margin-top: 12px;
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div>
+        <h1>シュート・パスコース遮蔽シミュレーター</h1>
+        <p class="subtitle">ピッチ上のボールをドラッグして、ゴール遮蔽率と距離別（3m〜30m）のパスコース遮蔽幅を確認</p>
+      </div>
+      <div class="mode-switch" role="group" aria-label="規格切替">
+        <button id="modeAdult" class="mode-btn active" type="button">大人（11人制）</button>
+        <button id="modeYouth" class="mode-btn" type="button">少年（8人制）</button>
+      </div>
+    </header>
+
+    <div class="layout">
+      <section class="card">
+        <div class="canvas-wrap">
+          <canvas id="pitchCanvas" width="960" height="620"></canvas>
+        </div>
+        <div class="canvas-hint">
+          <span>操作：ボールをドラッグして移動（ゴールは上辺中央）</span>
+          <span id="ballCoordText">ボール位置: -</span>
+        </div>
+
+        <div class="inset-card">
+          <div class="inset-title">拡大インセット（ボール中心〜守備幅の幾何モデル）</div>
+          <canvas id="insetCanvas" width="920" height="170"></canvas>
+        </div>
+      </section>
+
+      <aside class="controls">
+        <div class="card control-group">
+          <div class="control-label">
+            <label for="shieldWidth">守備の幅 (w)</label>
+            <span id="shieldWidthVal" class="control-value">60 cm</span>
+          </div>
+          <input id="shieldWidth" type="range" min="10" max="300" step="1" value="60" />
+          <div class="presets">
+            <button class="preset-btn" type="button" data-w="26">片足 (26cm)</button>
+            <button class="preset-btn" type="button" data-w="60">体幅 (60cm)</button>
+            <button class="preset-btn" type="button" data-w="140">両腕広げ (140cm)</button>
+            <button class="preset-btn" type="button" data-w="220">ブロック壁 (220cm)</button>
+          </div>
+        </div>
+
+        <div class="card control-group">
+          <div class="control-label">
+            <label for="approachDist">アプローチ距離 (d・ボール中心基準)</label>
+            <span id="approachDistVal" class="control-value">150 cm</span>
+          </div>
+          <input id="approachDist" type="range" min="0" max="1000" step="1" value="150" />
+          <div class="presets">
+            <button class="preset-btn" type="button" data-d="0">0cm (180°)</button>
+            <button class="preset-btn" type="button" data-d="50">50cm</button>
+            <button class="preset-btn" type="button" data-d="150">150cm</button>
+            <button class="preset-btn" type="button" data-d="300">300cm</button>
+          </div>
+        </div>
+
+        <div class="metrics-grid">
+          <div class="metric">
+            <div class="metric-label">遮蔽角</div>
+            <div id="blockAngleVal" class="metric-val">-</div>
+          </div>
+          <div class="metric">
+            <div class="metric-label">ゴールカバー率</div>
+            <div id="goalCoverVal" class="metric-val">-</div>
+          </div>
+          <div class="metric">
+            <div class="metric-label">ゴールまでの距離</div>
+            <div id="goalDistVal" class="metric-val">-</div>
+          </div>
+          <div class="metric">
+            <div class="metric-label">ゴール開口角</div>
+            <div id="goalAngleVal" class="metric-val">-</div>
+          </div>
+        </div>
+
+        <div class="card lane-card">
+          <h2>距離別の遮蔽幅（パスコース基準）</h2>
+          <table class="lane-table">
+            <thead>
+              <tr>
+                <th>距離</th>
+                <th>状態</th>
+                <th>遮蔽幅</th>
+              </tr>
+            </thead>
+            <tbody id="laneTableBody"></tbody>
+          </table>
+          <p class="note">
+            ※ 幾何射線モデル W(L) = w × (L / d) で算出。密着〜至近距離は物理的な接触ブロックとして扱ってください。
+          </p>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <script>
+    const SPECS = {
+      adult: { length: 105, width: 68, goal: 7.32, paDepth: 16.5, paWidth: 40.32, ballRadiusM: 0.11 },
+      youth: { length: 68, width: 50, goal: 5.0, paDepth: 12.0, paWidth: 30.0, ballRadiusM: 0.1025 }
+    };
+
+    const LANE_DISTANCES = [3, 5, 10, 15, 20, 25, 30];
+
+    let mode = "adult";
+    let ball = { x: 0, y: 22 }; // x: 左右(m), y: ゴールラインからの距離(m)
+    let isDragging = false;
+
+    const pitchCanvas = document.getElementById("pitchCanvas");
+    const pitchCtx = pitchCanvas.getContext("2d");
+    const insetCanvas = document.getElementById("insetCanvas");
+    const insetCtx = insetCanvas.getContext("2d");
+
+    const shieldWidthEl = document.getElementById("shieldWidth");
+    const approachDistEl = document.getElementById("approachDist");
+    const shieldWidthVal = document.getElementById("shieldWidthVal");
+    const approachDistVal = document.getElementById("approachDistVal");
+    const blockAngleVal = document.getElementById("blockAngleVal");
+    const goalCoverVal = document.getElementById("goalCoverVal");
+    const goalDistVal = document.getElementById("goalDistVal");
+    const goalAngleVal = document.getElementById("goalAngleVal");
+    const ballCoordText = document.getElementById("ballCoordText");
+    const laneTableBody = document.getElementById("laneTableBody");
+
+    function getParams() {
+      const spec = SPECS[mode];
+      const wM = Number(shieldWidthEl.value) / 100;
+      const dM = Number(approachDistEl.value) / 100;
+      return { spec, wM, dM };
+    }
+
+    function normalizeAngle(a) {
+      while (a > Math.PI) a -= Math.PI * 2;
+      while (a < -Math.PI) a += Math.PI * 2;
+      return a;
+    }
+
+    function computeMetrics() {
+      const { spec, wM, dM } = getParams();
+      const goalY = 0;
+      const leftPost = { x: -spec.goal / 2, y: goalY };
+      const rightPost = { x: spec.goal / 2, y: goalY };
+
+      const dxGoal = 0 - ball.x;
+      const dyGoal = goalY - ball.y;
+      const goalDist = Math.hypot(dxGoal, dyGoal);
+      const aimAngle = Math.atan2(dyGoal, dxGoal);
+
+      const aLeft = Math.atan2(leftPost.y - ball.y, leftPost.x - ball.x);
+      const aRight = Math.atan2(rightPost.y - ball.y, rightPost.x - ball.x);
+      const goalAngle = Math.abs(normalizeAngle(aLeft - aRight));
+
+      let blockAngle;
+      let halfBlock;
+      if (dM <= 0.0001) {
+        blockAngle = Math.PI;
+        halfBlock = Math.PI / 2;
+      } else {
+        halfBlock = Math.atan(wM / (2 * dM));
+        blockAngle = 2 * halfBlock;
+      }
+
+      const blockStart = aimAngle - halfBlock;
+      const blockEnd = aimAngle + halfBlock;
+
+      // ゴール開口角との重なり率（簡易評価）
+      let coverRatio = 0;
+      if (dM <= 0.0001) {
+        coverRatio = 1;
+      } else {
+        const samples = 180;
+        let blockedCount = 0;
+        const minA = Math.min(aLeft, aRight);
+        const maxA = Math.max(aLeft, aRight);
+        const span = maxA - minA;
+        for (let i = 0; i <= samples; i++) {
+          const t = minA + (span * i) / samples;
+          const diff = Math.abs(normalizeAngle(t - aimAngle));
+          if (diff <= halfBlock) blockedCount++;
+        }
+        coverRatio = blockedCount / (samples + 1);
+      }
+
+      return { spec, wM, dM, goalDist, goalAngle, blockAngle, halfBlock, aimAngle, blockStart, blockEnd, coverRatio };
+    }
+
+    function updateLaneTable(wM, dM) {
+      laneTableBody.innerHTML = "";
+      for (const dist of LANE_DISTANCES) {
+        const tr = document.createElement("tr");
+        const tdDist = document.createElement("td");
+        const tdState = document.createElement("td");
+        const tdWidth = document.createElement("td");
+
+        tdDist.textContent = `${dist} m`;
+
+        if (dM <= 0.0001) {
+          tr.className = "";
+          tdState.textContent = "密着基準";
+          tdWidth.textContent = "∞ (180°)";
+        } else if (dist < dM) {
+          tr.className = "behind";
+          tdState.textContent = "守備手前";
+          tdWidth.textContent = "-";
+        } else {
+          const widthM = wM * (dist / dM);
+          tdState.textContent = "射線内";
+          tdWidth.textContent = widthM >= 100 ? `${widthM.toFixed(0)} m` : `${widthM.toFixed(2)} m`;
+        }
+
+        tr.append(tdDist, tdState, tdWidth);
+        laneTableBody.appendChild(tr);
+      }
+    }
+
+    function pitchToCanvas(xM, yM, spec) {
+      const padX = 56;
+      const padTop = 36;
+      const padBottom = 32;
+      const usableW = pitchCanvas.width - padX * 2;
+      const usableH = pitchCanvas.height - padTop - padBottom;
+      const scale = Math.min(usableW / spec.width, usableH / (spec.length * 0.65));
+
+      const cx = pitchCanvas.width / 2 + xM * scale;
+      const cy = padTop + yM * scale;
+      return { cx, cy, scale };
+    }
+
+    function canvasToPitch(clientX, clientY, spec) {
+      const rect = pitchCanvas.getBoundingClientRect();
+      const x = ((clientX - rect.left) / rect.width) * pitchCanvas.width;
+      const y = ((clientY - rect.top) / rect.height) * pitchCanvas.height;
