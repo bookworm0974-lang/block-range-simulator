@@ -13,14 +13,9 @@
       --muted: #94a3b8;
       --accent: #38bdf8;
       --accent-2: #f97316;
-      --danger: #ef4444;
       --border: rgba(255, 255, 255, 0.12);
     }
-
-    * {
-      box-sizing: border-box;
-    }
-
+    * { box-sizing: border-box; }
     body {
       margin: 0;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Hiragino Sans", "Noto Sans JP", sans-serif;
@@ -28,257 +23,75 @@
       color: var(--text);
       line-height: 1.5;
     }
-
-    .app {
-      max-width: 1280px;
-      margin: 0 auto;
-      padding: 20px;
-    }
-
+    .app { max-width: 1280px; margin: 0 auto; padding: 20px; }
     header {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
-      align-items: center;
-      gap: 12px;
-      margin-bottom: 16px;
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+      gap: 12px; margin-bottom: 16px;
     }
-
-    h1 {
-      margin: 0;
-      font-size: 1.35rem;
-      letter-spacing: 0.02em;
-    }
-
-    .subtitle {
-      margin: 2px 0 0;
-      color: var(--muted);
-      font-size: 0.88rem;
-    }
-
+    h1 { margin: 0; font-size: 1.35rem; }
+    .subtitle { margin: 2px 0 0; color: var(--muted); font-size: 0.88rem; }
     .mode-switch {
-      display: inline-flex;
-      background: var(--panel);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 4px;
-      gap: 4px;
+      display: inline-flex; background: var(--panel); border: 1px solid var(--border);
+      border-radius: 10px; padding: 4px; gap: 4px;
     }
-
     .mode-btn {
-      border: none;
-      background: transparent;
-      color: var(--muted);
-      padding: 8px 14px;
-      border-radius: 7px;
-      font-weight: 600;
-      cursor: pointer;
-      transition: 0.15s ease;
+      border: none; background: transparent; color: var(--muted);
+      padding: 8px 14px; border-radius: 7px; font-weight: 600; cursor: pointer;
     }
-
-    .mode-btn.active {
-      background: var(--accent);
-      color: #062033;
-    }
-
+    .mode-btn.active { background: var(--accent); color: #062033; }
     .layout {
-      display: grid;
-      grid-template-columns: minmax(0, 1.55fr) minmax(300px, 1fr);
-      gap: 16px;
-      align-items: start;
+      display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(300px, 1fr);
+      gap: 16px; align-items: start;
     }
-
-    @media (max-width: 960px) {
-      .layout {
-        grid-template-columns: 1fr;
-      }
-    }
-
+    @media (max-width: 960px) { .layout { grid-template-columns: 1fr; } }
     .card {
-      background: var(--panel);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 16px;
+      background: var(--panel); border: 1px solid var(--border);
+      border-radius: 14px; padding: 16px;
     }
-
     .canvas-wrap {
-      position: relative;
-      width: 100%;
-      border-radius: 10px;
-      overflow: hidden;
-      border: 1px solid var(--border);
-      background: #14532d;
+      width: 100%; border-radius: 10px; overflow: hidden;
+      border: 1px solid var(--border); background: #14532d;
     }
-
-    canvas {
-      display: block;
-      width: 100%;
-      height: auto;
-      touch-action: none;
-      cursor: grab;
-    }
-
-    canvas:active {
-      cursor: grabbing;
-    }
-
+    canvas { display: block; width: 100%; height: auto; touch-action: none; cursor: grab; }
+    canvas:active { cursor: grabbing; }
     .canvas-hint {
-      margin-top: 8px;
-      font-size: 0.82rem;
-      color: var(--muted);
-      display: flex;
-      justify-content: space-between;
-      flex-wrap: wrap;
-      gap: 8px;
+      margin-top: 8px; font-size: 0.82rem; color: var(--muted);
+      display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px;
     }
-
-    .controls {
-      display: grid;
-      gap: 14px;
+    .controls { display: grid; gap: 14px; }
+    .control-group, .metric, .lane-card, .inset-card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 12px;
     }
-
-    .control-group {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 12px;
-    }
-
-    .control-label {
-      display: flex;
-      justify-content: space-between;
-      align-items: baseline;
-      font-size: 0.9rem;
-      margin-bottom: 6px;
-    }
-
-    .control-value {
-      font-weight: 700;
-      color: var(--accent);
-      font-variant-numeric: tabular-nums;
-    }
-
-    input[type="range"] {
-      width: 100%;
-      accent-color: var(--accent);
-      cursor: pointer;
-    }
-
-    .presets {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-      margin-top: 8px;
-    }
-
+    .control-label { display: flex; justify-content: space-between; font-size: 0.9rem; margin-bottom: 6px; }
+    .control-value { font-weight: 700; color: var(--accent); font-variant-numeric: tabular-nums; }
+    input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer; }
+    .presets { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
     .preset-btn {
-      border: 1px solid var(--border);
-      background: rgba(255, 255, 255, 0.04);
-      color: var(--text);
-      padding: 4px 8px;
-      border-radius: 6px;
-      font-size: 0.78rem;
-      cursor: pointer;
+      border: 1px solid var(--border); background: rgba(255, 255, 255, 0.04);
+      color: var(--text); padding: 4px 8px; border-radius: 6px; font-size: 0.78rem; cursor: pointer;
     }
-
-    .preset-btn:hover {
-      border-color: var(--accent);
-    }
-
-    .metrics-grid {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 10px;
-    }
-
-    .metric {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 10px 12px;
-    }
-
-    .metric-label {
-      font-size: 0.76rem;
-      color: var(--muted);
-    }
-
-    .metric-val {
-      font-size: 1.15rem;
-      font-weight: 700;
-      margin-top: 2px;
-      font-variant-numeric: tabular-nums;
-    }
-
-    .lane-card {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 12px;
-    }
-
-    .lane-card h2 {
-      margin: 0 0 8px;
-      font-size: 0.95rem;
-    }
-
-    .lane-table {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: 0.86rem;
-      font-variant-numeric: tabular-nums;
-    }
-
-    .lane-table th,
-    .lane-table td {
-      padding: 6px 8px;
-      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-      text-align: left;
-    }
-
-    .lane-table th {
-      color: var(--muted);
-      font-weight: 600;
-    }
-
-    .lane-table td:last-child {
-      text-align: right;
-      font-weight: 700;
-      color: var(--accent-2);
-    }
-
-    .lane-table tr.behind td {
-      opacity: 0.45;
-    }
-
-    .lane-table tr.behind td:last-child {
-      color: var(--muted);
-      font-weight: 500;
-    }
-
-    .inset-card {
-      margin-top: 12px;
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 10px;
-    }
-
-    .inset-title {
-      font-size: 0.82rem;
-      color: var(--muted);
-      margin-bottom: 6px;
-    }
-
-    .note {
-      margin-top: 12px;
-      font-size: 0.78rem;
-      color: var(--muted);
+    .metrics-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .metric-label { font-size: 0.76rem; color: var(--muted); }
+    .metric-val { font-size: 1.15rem; font-weight: 700; margin-top: 2px; font-variant-numeric: tabular-nums; }
+    .lane-card h2 { margin: 0 0 8px; font-size: 0.95rem; }
+    .lane-table { width: 100%; border-collapse: collapse; font-size: 0.86rem; font-variant-numeric: tabular-nums; }
+    .lane-table th, .lane-table td { padding: 6px 8px; border-bottom: 1px solid rgba(255,255,255,0.08); text-align: left; }
+    .lane-table th { color: var(--muted); font-weight: 600; }
+    .lane-table td:last-child { text-align: right; font-weight: 700; color: var(--accent-2); }
+    .lane-table tr.behind td { opacity: 0.45; }
+    .lane-table tr.behind td:last-child { color: var(--muted); font-weight: 500; }
+    .inset-card { margin-top: 12px; padding: 10px; }
+    .inset-title { font-size: 0.82rem; color: var(--muted); margin-bottom: 6px; }
+    .note { margin-top: 12px; font-size: 0.78rem; color: var(--muted); }
+    .err-banner {
+      display: none; margin-bottom: 12px; padding: 10px 12px; border-radius: 10px;
+      background: #7f1d1d; color: #fecaca; font-size: 0.85rem; white-space: pre-wrap;
     }
   </style>
 </head>
 <body>
   <div class="app">
+    <div id="errBanner" class="err-banner"></div>
     <header>
       <div>
         <h1>シュート・パスコース遮蔽シミュレーター</h1>
@@ -299,7 +112,6 @@
           <span>操作：ボールをドラッグして移動（ゴールは上辺中央）</span>
           <span id="ballCoordText">ボール位置: -</span>
         </div>
-
         <div class="inset-card">
           <div class="inset-title">拡大インセット（ボール中心〜守備幅の幾何モデル）</div>
           <canvas id="insetCanvas" width="920" height="170"></canvas>
@@ -358,155 +170,326 @@
           <h2>距離別の遮蔽幅（パスコース基準）</h2>
           <table class="lane-table">
             <thead>
-              <tr>
-                <th>距離</th>
-                <th>状態</th>
-                <th>遮蔽幅</th>
-              </tr>
+              <tr><th>距離</th><th>状態</th><th>遮蔽幅</th></tr>
             </thead>
             <tbody id="laneTableBody"></tbody>
           </table>
-          <p class="note">
-            ※ 幾何射線モデル W(L) = w × (L / d) で算出。密着〜至近距離は物理的な接触ブロックとして扱ってください。
-          </p>
+          <p class="note">※ 幾何射線モデル W(L) = w × (L / d) で算出。密着〜至近距離は物理的な接触ブロックとして扱ってください。</p>
         </div>
       </aside>
     </div>
   </div>
 
   <script>
-    const SPECS = {
-      adult: { length: 105, width: 68, goal: 7.32, paDepth: 16.5, paWidth: 40.32, ballRadiusM: 0.11 },
-      youth: { length: 68, width: 50, goal: 5.0, paDepth: 12.0, paWidth: 30.0, ballRadiusM: 0.1025 }
-    };
+    (function () {
+      const errBanner = document.getElementById("errBanner");
+      function showError(msg) {
+        if (!errBanner) return;
+        errBanner.style.display = "block";
+        errBanner.textContent = "描画エラー: " + msg;
+      }
+      window.addEventListener("error", (e) => showError(e.message || "不明なエラー"));
 
-    const LANE_DISTANCES = [3, 5, 10, 15, 20, 25, 30];
+      const SPECS = {
+        adult: { length: 105, width: 68, goal: 7.32, paDepth: 16.5, paWidth: 40.32, ballRadiusM: 0.11 },
+        youth: { length: 68, width: 50, goal: 5.0, paDepth: 12.0, paWidth: 30.0, ballRadiusM: 0.1025 }
+      };
+      const LANE_DISTANCES = [3, 5, 10, 15, 20, 25, 30];
 
-    let mode = "adult";
-    let ball = { x: 0, y: 22 }; // x: 左右(m), y: ゴールラインからの距離(m)
-    let isDragging = false;
+      let mode = "adult";
+      let ball = { x: 0, y: 22 };
+      let isDragging = false;
 
-    const pitchCanvas = document.getElementById("pitchCanvas");
-    const pitchCtx = pitchCanvas.getContext("2d");
-    const insetCanvas = document.getElementById("insetCanvas");
-    const insetCtx = insetCanvas.getContext("2d");
-
-    const shieldWidthEl = document.getElementById("shieldWidth");
-    const approachDistEl = document.getElementById("approachDist");
-    const shieldWidthVal = document.getElementById("shieldWidthVal");
-    const approachDistVal = document.getElementById("approachDistVal");
-    const blockAngleVal = document.getElementById("blockAngleVal");
-    const goalCoverVal = document.getElementById("goalCoverVal");
-    const goalDistVal = document.getElementById("goalDistVal");
-    const goalAngleVal = document.getElementById("goalAngleVal");
-    const ballCoordText = document.getElementById("ballCoordText");
-    const laneTableBody = document.getElementById("laneTableBody");
-
-    function getParams() {
-      const spec = SPECS[mode];
-      const wM = Number(shieldWidthEl.value) / 100;
-      const dM = Number(approachDistEl.value) / 100;
-      return { spec, wM, dM };
-    }
-
-    function normalizeAngle(a) {
-      while (a > Math.PI) a -= Math.PI * 2;
-      while (a < -Math.PI) a += Math.PI * 2;
-      return a;
-    }
-
-    function computeMetrics() {
-      const { spec, wM, dM } = getParams();
-      const goalY = 0;
-      const leftPost = { x: -spec.goal / 2, y: goalY };
-      const rightPost = { x: spec.goal / 2, y: goalY };
-
-      const dxGoal = 0 - ball.x;
-      const dyGoal = goalY - ball.y;
-      const goalDist = Math.hypot(dxGoal, dyGoal);
-      const aimAngle = Math.atan2(dyGoal, dxGoal);
-
-      const aLeft = Math.atan2(leftPost.y - ball.y, leftPost.x - ball.x);
-      const aRight = Math.atan2(rightPost.y - ball.y, rightPost.x - ball.x);
-      const goalAngle = Math.abs(normalizeAngle(aLeft - aRight));
-
-      let blockAngle;
-      let halfBlock;
-      if (dM <= 0.0001) {
-        blockAngle = Math.PI;
-        halfBlock = Math.PI / 2;
-      } else {
-        halfBlock = Math.atan(wM / (2 * dM));
-        blockAngle = 2 * halfBlock;
+      const pitchCanvas = document.getElementById("pitchCanvas");
+      const insetCanvas = document.getElementById("insetCanvas");
+      const pitchCtx = pitchCanvas && pitchCanvas.getContext("2d");
+      const insetCtx = insetCanvas && insetCanvas.getContext("2d");
+      if (!pitchCtx || !insetCtx) {
+        showError("Canvas 2D コンテキストを取得できませんでした。");
+        return;
       }
 
-      const blockStart = aimAngle - halfBlock;
-      const blockEnd = aimAngle + halfBlock;
+      const shieldWidthEl = document.getElementById("shieldWidth");
+      const approachDistEl = document.getElementById("approachDist");
+      const shieldWidthVal = document.getElementById("shieldWidthVal");
+      const approachDistVal = document.getElementById("approachDistVal");
+      const blockAngleVal = document.getElementById("blockAngleVal");
+      const goalCoverVal = document.getElementById("goalCoverVal");
+      const goalDistVal = document.getElementById("goalDistVal");
+      const goalAngleVal = document.getElementById("goalAngleVal");
+      const ballCoordText = document.getElementById("ballCoordText");
+      const laneTableBody = document.getElementById("laneTableBody");
 
-      // ゴール開口角との重なり率（簡易評価）
-      let coverRatio = 0;
-      if (dM <= 0.0001) {
-        coverRatio = 1;
-      } else {
-        const samples = 180;
-        let blockedCount = 0;
-        const minA = Math.min(aLeft, aRight);
-        const maxA = Math.max(aLeft, aRight);
-        const span = maxA - minA;
-        for (let i = 0; i <= samples; i++) {
-          const t = minA + (span * i) / samples;
-          const diff = Math.abs(normalizeAngle(t - aimAngle));
-          if (diff <= halfBlock) blockedCount++;
-        }
-        coverRatio = blockedCount / (samples + 1);
+      function normalizeAngle(a) {
+        while (a > Math.PI) a -= Math.PI * 2;
+        while (a < -Math.PI) a += Math.PI * 2;
+        return a;
       }
 
-      return { spec, wM, dM, goalDist, goalAngle, blockAngle, halfBlock, aimAngle, blockStart, blockEnd, coverRatio };
-    }
+      function getParams() {
+        const spec = SPECS[mode] || SPECS.adult;
+        const wM = Math.max(0.01, Number(shieldWidthEl.value) / 100);
+        const dM = Math.max(0, Number(approachDistEl.value) / 100);
+        return { spec, wM, dM };
+      }
 
-    function updateLaneTable(wM, dM) {
-      laneTableBody.innerHTML = "";
-      for (const dist of LANE_DISTANCES) {
-        const tr = document.createElement("tr");
-        const tdDist = document.createElement("td");
-        const tdState = document.createElement("td");
-        const tdWidth = document.createElement("td");
+      function computeMetrics() {
+        const { spec, wM, dM } = getParams();
+        const leftPost = { x: -spec.goal / 2, y: 0 };
+        const rightPost = { x: spec.goal / 2, y: 0 };
 
-        tdDist.textContent = `${dist} m`;
+        const goalDist = Math.hypot(-ball.x, -ball.y);
+        const aimAngle = Math.atan2(-ball.y, -ball.x);
 
-        if (dM <= 0.0001) {
-          tr.className = "";
-          tdState.textContent = "密着基準";
-          tdWidth.textContent = "∞ (180°)";
-        } else if (dist < dM) {
-          tr.className = "behind";
-          tdState.textContent = "守備手前";
-          tdWidth.textContent = "-";
+        const aLeft = Math.atan2(leftPost.y - ball.y, leftPost.x - ball.x);
+        const aRight = Math.atan2(rightPost.y - ball.y, rightPost.x - ball.x);
+        const goalAngle = Math.abs(normalizeAngle(aLeft - aRight));
+
+        const isZero = dM <= 0.0001;
+        const halfBlock = isZero ? Math.PI / 2 : Math.atan(wM / (2 * dM));
+        const blockAngle = isZero ? Math.PI : 2 * halfBlock;
+
+        let coverRatio = 0;
+        if (isZero) {
+          coverRatio = 1;
         } else {
-          const widthM = wM * (dist / dM);
-          tdState.textContent = "射線内";
-          tdWidth.textContent = widthM >= 100 ? `${widthM.toFixed(0)} m` : `${widthM.toFixed(2)} m`;
+          const samples = 180;
+          let blocked = 0;
+          const minA = Math.min(aLeft, aRight);
+          const span = Math.abs(normalizeAngle(aLeft - aRight));
+          for (let i = 0; i <= samples; i++) {
+            const t = normalizeAngle(minA + (span * i) / samples);
+            if (Math.abs(normalizeAngle(t - aimAngle)) <= halfBlock) blocked++;
+          }
+          coverRatio = blocked / (samples + 1);
         }
 
-        tr.append(tdDist, tdState, tdWidth);
-        laneTableBody.appendChild(tr);
+        return {
+          spec, wM, dM, isZero, goalDist, goalAngle,
+          blockAngle, halfBlock, aimAngle,
+          blockStart: aimAngle - halfBlock,
+          blockEnd: aimAngle + halfBlock,
+          coverRatio
+        };
       }
-    }
 
-    function pitchToCanvas(xM, yM, spec) {
-      const padX = 56;
-      const padTop = 36;
-      const padBottom = 32;
-      const usableW = pitchCanvas.width - padX * 2;
-      const usableH = pitchCanvas.height - padTop - padBottom;
-      const scale = Math.min(usableW / spec.width, usableH / (spec.length * 0.65));
+      function updateLaneTable(wM, dM, isZero) {
+        laneTableBody.innerHTML = "";
+        for (const dist of LANE_DISTANCES) {
+          const tr = document.createElement("tr");
+          const tdD = document.createElement("td");
+          const tdS = document.createElement("td");
+          const tdW = document.createElement("td");
+          tdD.textContent = `${dist} m`;
 
-      const cx = pitchCanvas.width / 2 + xM * scale;
-      const cy = padTop + yM * scale;
-      return { cx, cy, scale };
-    }
+          if (isZero) {
+            tdS.textContent = "密着基準";
+            tdW.textContent = "∞ (180°)";
+          } else if (dist < dM) {
+            tr.className = "behind";
+            tdS.textContent = "守備手前";
+            tdW.textContent = "-";
+          } else {
+            const widthM = wM * (dist / dM);
+            tdS.textContent = "射線内";
+            tdW.textContent = widthM >= 100 ? `${widthM.toFixed(0)} m` : `${widthM.toFixed(2)} m`;
+          }
+          tr.append(tdD, tdS, tdW);
+          laneTableBody.appendChild(tr);
+        }
+      }
 
-    function canvasToPitch(clientX, clientY, spec) {
-      const rect = pitchCanvas.getBoundingClientRect();
-      const x = ((clientX - rect.left) / rect.width) * pitchCanvas.width;
-      const y = ((clientY - rect.top) / rect.height) * pitchCanvas.height;
+      function pitchLayout(spec) {
+        const padX = 56, padTop = 36, padBottom = 32;
+        const scale = Math.min(
+          (pitchCanvas.width - padX * 2) / spec.width,
+          (pitchCanvas.height - padTop - padBottom) / (spec.length * 0.65)
+        );
+        return { padX, padTop, scale };
+      }
+
+      function pitchToCanvas(xM, yM, spec) {
+        const { padTop, scale } = pitchLayout(spec);
+        return { cx: pitchCanvas.width / 2 + xM * scale, cy: padTop + yM * scale, scale };
+      }
+
+      function canvasToPitch(clientX, clientY, spec) {
+        const rect = pitchCanvas.getBoundingClientRect();
+        const x = ((clientX - rect.left) / Math.max(1, rect.width)) * pitchCanvas.width;
+        const y = ((clientY - rect.top) / Math.max(1, rect.height)) * pitchCanvas.height;
+        const { padTop, scale } = pitchLayout(spec);
+        return {
+          x: Math.max(-spec.width / 2, Math.min(spec.width / 2, (x - pitchCanvas.width / 2) / scale)),
+          y: Math.max(0.5, Math.min(spec.length * 0.65, (y - padTop) / scale))
+        };
+      }
+
+      function drawInset(m) {
+        const w = insetCanvas.width, h = insetCanvas.height;
+        insetCtx.clearRect(0, 0, w, h);
+        insetCtx.fillStyle = "#0f172a";
+        insetCtx.fillRect(0, 0, w, h);
+
+        const ballX = 90, ballY = h / 2;
+        const maxSpanM = Math.max(m.dM * 1.35, 2.0);
+        const pxPerM = (w - 170) / maxSpanM;
+
+        insetCtx.strokeStyle = "rgba(148, 163, 184, 0.45)";
+        insetCtx.setLineDash([4, 4]);
+        insetCtx.beginPath();
+        insetCtx.moveTo(ballX, ballY);
+        insetCtx.lineTo(w - 30, ballY);
+        insetCtx.stroke();
+        insetCtx.setLineDash([]);
+
+        const defX = Math.min(w - 40, ballX + m.dM * pxPerM);
+        const halfDefPx = Math.min((m.wM / 2) * pxPerM, h * 0.44);
+        const clampedHalfAngle = Math.min(m.halfBlock, Math.PI * 0.46);
+
+        insetCtx.fillStyle = "rgba(249, 115, 22, 0.2)";
+        insetCtx.beginPath();
+        insetCtx.moveTo(ballX, ballY);
+        insetCtx.lineTo(w - 30, ballY - Math.tan(clampedHalfAngle) * (w - 30 - ballX));
+        insetCtx.lineTo(w - 30, ballY + Math.tan(clampedHalfAngle) * (w - 30 - ballX));
+        insetCtx.closePath();
+        insetCtx.fill();
+
+        insetCtx.strokeStyle = "#f97316";
+        insetCtx.lineWidth = 5;
+        insetCtx.beginPath();
+        insetCtx.moveTo(defX, ballY - halfDefPx);
+        insetCtx.lineTo(defX, ballY + halfDefPx);
+        insetCtx.stroke();
+
+        insetCtx.fillStyle = "#38bdf8";
+        insetCtx.beginPath();
+        insetCtx.arc(ballX, ballY, 12, 0, Math.PI * 2);
+        insetCtx.fill();
+
+        insetCtx.fillStyle = "#e2e8f0";
+        insetCtx.font = "12px sans-serif";
+        insetCtx.fillText(`d = ${(m.dM * 100).toFixed(0)} cm`, Math.max(12, defX - 28), 22);
+        insetCtx.fillText(`w = ${(m.wM * 100).toFixed(0)} cm`, Math.max(12, defX - 28), h - 10);
+      }
+
+      function render() {
+        const m = computeMetrics();
+        const { spec, isZero, aimAngle, blockStart, blockEnd } = m;
+
+        pitchCtx.clearRect(0, 0, pitchCanvas.width, pitchCanvas.height);
+        pitchCtx.fillStyle = "#15803d";
+        pitchCtx.fillRect(0, 0, pitchCanvas.width, pitchCanvas.height);
+
+        const tl = pitchToCanvas(-spec.width / 2, 0, spec);
+        const br = pitchToCanvas(spec.width / 2, spec.length * 0.65, spec);
+        const scale = tl.scale;
+
+        pitchCtx.strokeStyle = "rgba(255,255,255,0.85)";
+        pitchCtx.lineWidth = 2;
+        pitchCtx.strokeRect(tl.cx, tl.cy, br.cx - tl.cx, br.cy - tl.cy);
+
+        const pa = pitchToCanvas(-spec.paWidth / 2, 0, spec);
+        pitchCtx.strokeRect(pa.cx, pa.cy, spec.paWidth * scale, spec.paDepth * scale);
+
+        const gl = pitchToCanvas(-spec.goal / 2, 0, spec);
+        pitchCtx.fillStyle = "rgba(255,255,255,0.22)";
+        pitchCtx.fillRect(gl.cx, gl.cy - 12, spec.goal * scale, 12);
+        pitchCtx.strokeStyle = "#ffffff";
+        pitchCtx.lineWidth = 4;
+        pitchCtx.beginPath();
+        pitchCtx.moveTo(gl.cx, gl.cy);
+        pitchCtx.lineTo(gl.cx + spec.goal * scale, gl.cy);
+        pitchCtx.stroke();
+
+        const ballPt = pitchToCanvas(ball.x, ball.y, spec);
+
+        pitchCtx.save();
+        pitchCtx.beginPath();
+        pitchCtx.rect(tl.cx, tl.cy, br.cx - tl.cx, br.cy - tl.cy);
+        pitchCtx.clip();
+
+        pitchCtx.fillStyle = "rgba(249, 115, 22, 0.28)";
+        pitchCtx.strokeStyle = "rgba(251, 146, 60, 0.9)";
+        pitchCtx.lineWidth = 2;
+        pitchCtx.beginPath();
+        pitchCtx.moveTo(ballPt.cx, ballPt.cy);
+        pitchCtx.arc(
+          ballPt.cx, ballPt.cy, 900,
+          isZero ? aimAngle - Math.PI / 2 : blockStart,
+          isZero ? aimAngle + Math.PI / 2 : blockEnd
+        );
+        pitchCtx.closePath();
+        pitchCtx.fill();
+        pitchCtx.stroke();
+        pitchCtx.restore();
+
+        const goalPt = pitchToCanvas(0, 0, spec);
+        pitchCtx.strokeStyle = "rgba(56, 189, 248, 0.7)";
+        pitchCtx.setLineDash([6, 6]);
+        pitchCtx.beginPath();
+        pitchCtx.moveTo(ballPt.cx, ballPt.cy);
+        pitchCtx.lineTo(goalPt.cx, goalPt.cy);
+        pitchCtx.stroke();
+        pitchCtx.setLineDash([]);
+
+        pitchCtx.fillStyle = "#ffffff";
+        pitchCtx.beginPath();
+        pitchCtx.arc(ballPt.cx, ballPt.cy, Math.max(7, spec.ballRadiusM * scale * 2.4), 0, Math.PI * 2);
+        pitchCtx.fill();
+        pitchCtx.lineWidth = 2;
+        pitchCtx.strokeStyle = "#0f172a";
+        pitchCtx.stroke();
+
+        shieldWidthVal.textContent = `${shieldWidthEl.value} cm`;
+        approachDistVal.textContent = `${approachDistEl.value} cm`;
+        ballCoordText.textContent = `ボール位置: 横 ${ball.x.toFixed(1)}m / ゴール前 ${ball.y.toFixed(1)}m`;
+        blockAngleVal.textContent = isZero ? "180.0°" : `${((m.blockAngle * 180) / Math.PI).toFixed(1)}°`;
+        goalCoverVal.textContent = `${(m.coverRatio * 100).toFixed(1)}%`;
+        goalDistVal.textContent = `${m.goalDist.toFixed(1)} m`;
+        goalAngleVal.textContent = `${((m.goalAngle * 180) / Math.PI).toFixed(1)}°`;
+
+        updateLaneTable(m.wM, m.dM, isZero);
+        drawInset(m);
+      }
+
+      pitchCanvas.addEventListener("pointerdown", (e) => {
+        isDragging = true;
+        pitchCanvas.setPointerCapture(e.pointerId);
+        ball = canvasToPitch(e.clientX, e.clientY, SPECS[mode]);
+        render();
+      });
+      pitchCanvas.addEventListener("pointermove", (e) => {
+        if (!isDragging) return;
+        ball = canvasToPitch(e.clientX, e.clientY, SPECS[mode]);
+        render();
+      });
+      pitchCanvas.addEventListener("pointerup", () => { isDragging = false; });
+
+      shieldWidthEl.addEventListener("input", render);
+      approachDistEl.addEventListener("input", render);
+
+      document.querySelectorAll(".preset-btn[data-w]").forEach((btn) => {
+        btn.addEventListener("click", () => { shieldWidthEl.value = btn.dataset.w; render(); });
+      });
+      document.querySelectorAll(".preset-btn[data-d]").forEach((btn) => {
+        btn.addEventListener("click", () => { approachDistEl.value = btn.dataset.d; render(); });
+      });
+
+      document.getElementById("modeAdult").addEventListener("click", () => {
+        mode = "adult";
+        document.getElementById("modeAdult").classList.add("active");
+        document.getElementById("modeYouth").classList.remove("active");
+        render();
+      });
+      document.getElementById("modeYouth").addEventListener("click", () => {
+        mode = "youth";
+        document.getElementById("modeYouth").classList.add("active");
+        document.getElementById("modeAdult").classList.remove("active");
+        render();
+      });
+
+      render();
+    })();
+  </script>
+</body>
+</html>
