@@ -1,494 +1,1161 @@
 <!DOCTYPE html>
 <html lang="ja">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>シュート・パスコース遮蔽シミュレーター</title>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>守備ブロック範囲シミュレーター（ピッチ全体・順算版）</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
   <style>
-    :root {
-      --bg: #0f172a;
-      --panel: #111827;
-      --card: #1e293b;
-      --text: #f8fafc;
-      --muted: #94a3b8;
-      --accent: #38bdf8;
-      --accent-2: #f97316;
-      --border: rgba(255, 255, 255, 0.12);
-    }
-    * { box-sizing: border-box; }
     body {
-      margin: 0;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Hiragino Sans", "Noto Sans JP", sans-serif;
-      background: var(--bg);
-      color: var(--text);
-      line-height: 1.5;
+      font-family: 'Inter', 'Noto Sans JP', sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+      -webkit-font-smoothing: antialiased;
     }
-    .app { max-width: 1280px; margin: 0 auto; padding: 20px; }
-    header {
-      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
-      gap: 12px; margin-bottom: 16px;
+    .touch-none-canvas {
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
     }
-    h1 { margin: 0; font-size: 1.35rem; }
-    .subtitle { margin: 2px 0 0; color: var(--muted); font-size: 0.88rem; }
-    .mode-switch {
-      display: inline-flex; background: var(--panel); border: 1px solid var(--border);
-      border-radius: 10px; padding: 4px; gap: 4px;
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      background: #e2e8f0;
+      height: 6px;
+      border-radius: 9999px;
+      outline: none;
     }
-    .mode-btn {
-      border: none; background: transparent; color: var(--muted);
-      padding: 8px 14px; border-radius: 7px; font-weight: 600; cursor: pointer;
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 19px;
+      height: 19px;
+      border-radius: 50%;
+      background: #0284c7;
+      border: 2px solid #ffffff;
+      box-shadow: 0 2px 4px rgba(2, 132, 199, 0.35);
+      cursor: pointer;
     }
-    .mode-btn.active { background: var(--accent); color: #062033; }
-    .layout {
-      display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(300px, 1fr);
-      gap: 16px; align-items: start;
-    }
-    @media (max-width: 960px) { .layout { grid-template-columns: 1fr; } }
-    .card {
-      background: var(--panel); border: 1px solid var(--border);
-      border-radius: 14px; padding: 16px;
-    }
-    .canvas-wrap {
-      width: 100%; border-radius: 10px; overflow: hidden;
-      border: 1px solid var(--border); background: #14532d;
-    }
-    canvas { display: block; width: 100%; height: auto; touch-action: none; cursor: grab; }
-    canvas:active { cursor: grabbing; }
-    .canvas-hint {
-      margin-top: 8px; font-size: 0.82rem; color: var(--muted);
-      display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px;
-    }
-    .controls { display: grid; gap: 14px; }
-    .control-group, .metric, .lane-card, .inset-card {
-      background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 12px;
-    }
-    .control-label { display: flex; justify-content: space-between; font-size: 0.9rem; margin-bottom: 6px; }
-    .control-value { font-weight: 700; color: var(--accent); font-variant-numeric: tabular-nums; }
-    input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer; }
-    .presets { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
-    .preset-btn {
-      border: 1px solid var(--border); background: rgba(255, 255, 255, 0.04);
-      color: var(--text); padding: 4px 8px; border-radius: 6px; font-size: 0.78rem; cursor: pointer;
-    }
-    .metrics-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-    .metric-label { font-size: 0.76rem; color: var(--muted); }
-    .metric-val { font-size: 1.15rem; font-weight: 700; margin-top: 2px; font-variant-numeric: tabular-nums; }
-    .lane-card h2 { margin: 0 0 8px; font-size: 0.95rem; }
-    .lane-table { width: 100%; border-collapse: collapse; font-size: 0.86rem; font-variant-numeric: tabular-nums; }
-    .lane-table th, .lane-table td { padding: 6px 8px; border-bottom: 1px solid rgba(255,255,255,0.08); text-align: left; }
-    .lane-table th { color: var(--muted); font-weight: 600; }
-    .lane-table td:last-child { text-align: right; font-weight: 700; color: var(--accent-2); }
-    .lane-table tr.behind td { opacity: 0.45; }
-    .lane-table tr.behind td:last-child { color: var(--muted); font-weight: 500; }
-    .inset-card { margin-top: 12px; padding: 10px; }
-    .inset-title { font-size: 0.82rem; color: var(--muted); margin-bottom: 6px; }
-    .note { margin-top: 12px; font-size: 0.78rem; color: var(--muted); }
-    .err-banner {
-      display: none; margin-bottom: 12px; padding: 10px 12px; border-radius: 10px;
-      background: #7f1d1d; color: #fecaca; font-size: 0.85rem; white-space: pre-wrap;
+    input[type="range"]::-moz-range-thumb {
+      width: 19px;
+      height: 19px;
+      border-radius: 50%;
+      background: #0284c7;
+      border: 2px solid #ffffff;
+      box-shadow: 0 2px 4px rgba(2, 132, 199, 0.35);
+      cursor: pointer;
     }
   </style>
 </head>
-<body>
-  <div class="app">
-    <div id="errBanner" class="err-banner"></div>
-    <header>
-      <div>
-        <h1>シュート・パスコース遮蔽シミュレーター</h1>
-        <p class="subtitle">ピッチ上のボールをドラッグして、ゴール遮蔽率と距離別（3m〜30m）のパスコース遮蔽幅を確認</p>
-      </div>
-      <div class="mode-switch" role="group" aria-label="規格切替">
-        <button id="modeAdult" class="mode-btn active" type="button">大人（11人制）</button>
-        <button id="modeYouth" class="mode-btn" type="button">少年（8人制）</button>
-      </div>
-    </header>
+<body class="min-h-screen flex flex-col">
 
-    <div class="layout">
-      <section class="card">
-        <div class="canvas-wrap">
-          <canvas id="pitchCanvas" width="960" height="620"></canvas>
+  <!-- ヘッダー -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-20">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-xl bg-slate-900 flex items-center justify-center text-white shrink-0">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <rect x="4" y="3" width="16" height="18" rx="2" stroke-opacity="0.5"/>
+            <path d="M4 12h16" stroke-opacity="0.5"/>
+            <path d="M8 3l4 10 4-10" stroke="#38bdf8" stroke-width="2.2"/>
+            <path d="M9 8h6" stroke="#ffffff" stroke-width="2.2"/>
+          </svg>
         </div>
-        <div class="canvas-hint">
-          <span>操作：ボールをドラッグして移動（ゴールは上辺中央）</span>
-          <span id="ballCoordText">ボール位置: -</span>
+        <div>
+          <h1 class="text-base sm:text-lg font-bold text-slate-900 leading-tight">守備ブロック範囲シミュレーター（ピッチ全体・順算版）</h1>
+          <p class="text-xs text-slate-500">ボール中心から守備中心までの距離 d と守備幅 w から、ゴール・パスコースの遮蔽範囲を算出</p>
         </div>
-        <div class="inset-card">
-          <div class="inset-title">拡大インセット（ボール中心〜守備幅の幾何モデル）</div>
-          <canvas id="insetCanvas" width="920" height="170"></canvas>
+      </div>
+
+      <!-- モード切替 -->
+      <div class="inline-flex bg-slate-100 p-1 rounded-xl border border-slate-200 self-start sm:self-auto" role="group">
+        <button id="btnAdult" type="button" class="px-4 py-1.5 rounded-lg text-sm font-semibold transition-all bg-white text-slate-900 shadow-sm">
+          大人用（11人制）
+        </button>
+        <button id="btnYouth" type="button" class="px-4 py-1.5 rounded-lg text-sm font-semibold transition-all text-slate-600 hover:text-slate-900">
+          子供用（8人制）
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- メインコンテンツ -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-5">
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+
+      <!-- 左カラム：フルコート図 -->
+      <section class="lg:col-span-7 xl:col-span-7 flex flex-col gap-3">
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden flex flex-col">
+          <!-- ツールバー -->
+          <div class="px-4 py-3 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2 bg-slate-50/70">
+            <div class="flex items-center gap-2 text-xs text-slate-600 font-medium">
+              <span class="inline-block w-2.5 h-2.5 rounded-full bg-sky-500"></span>
+              <span>ピッチ上のボールをドラッグ／タップして移動</span>
+            </div>
+            <div class="flex flex-wrap items-center gap-1.5">
+              <button type="button" data-preset="left45" class="preset-ball px-2.5 py-1 text-xs font-medium rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-100 transition">左45°</button>
+              <button type="button" data-preset="center" class="preset-ball px-2.5 py-1 text-xs font-medium rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-100 transition">正面 (PAライン)</button>
+              <button type="button" data-preset="right45" class="preset-ball px-2.5 py-1 text-xs font-medium rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-100 transition">右45°</button>
+              <button type="button" data-preset="penalty" class="preset-ball px-2.5 py-1 text-xs font-medium rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-100 transition">Pマーク</button>
+              <button type="button" data-preset="midfield" class="preset-ball px-2.5 py-1 text-xs font-medium rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-100 transition">センターサークル</button>
+            </div>
+          </div>
+
+          <!-- フルコート Canvas -->
+          <div id="pitchWrap" class="relative w-full h-[500px] sm:h-[600px] bg-emerald-800 cursor-grab active:cursor-grabbing">
+            <canvas id="pitchCanvas" class="w-full h-full block touch-none-canvas"></canvas>
+          </div>
+
+          <!-- 凡例 -->
+          <div class="px-4 py-2.5 border-t border-slate-100 bg-slate-50/70 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-slate-600">
+            <div class="flex items-center gap-1.5">
+              <span class="w-4 h-1.5 rounded-full bg-sky-400 border border-sky-600 inline-block"></span>
+              <span>ゴール内の遮蔽区間</span>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <span class="w-3.5 h-2.5 rounded-sm bg-sky-400/35 border border-sky-600 inline-block"></span>
+              <span>ブロックコーン（遮蔽範囲）</span>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <span class="w-4 h-1.5 rounded-full bg-sky-200 border border-sky-600 inline-block"></span>
+              <span>守備バー（幅 w）</span>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <span class="w-4 h-0 border-t-2 border-dashed border-slate-700 inline-block"></span>
+              <span>ゴール中心基準線</span>
+            </div>
+          </div>
         </div>
       </section>
 
-      <aside class="controls">
-        <div class="card control-group">
-          <div class="control-label">
-            <label for="shieldWidth">守備の幅 (w)</label>
-            <span id="shieldWidthVal" class="control-value">60 cm</span>
+      <!-- 右カラム：拡大図 + 指標 + 距離別表 + 入力 -->
+      <aside class="lg:col-span-5 xl:col-span-5 flex flex-col gap-4">
+
+        <!-- 警告バナー -->
+        <div id="warnBanner" class="hidden rounded-xl bg-amber-50 border border-amber-200 text-amber-800 px-3.5 py-2.5 text-xs font-medium leading-relaxed"></div>
+
+        <!-- 拡大図 -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="px-4 py-2.5 border-b border-slate-100 flex items-center justify-between bg-slate-50/70">
+            <h2 class="text-xs font-bold text-slate-800">拡大図：ボール中心 〜 守備中心（自動スケール）</h2>
+            <span class="text-[11px] text-slate-500">基準：ボール中心</span>
           </div>
-          <input id="shieldWidth" type="range" min="10" max="300" step="1" value="60" />
-          <div class="presets">
-            <button class="preset-btn" type="button" data-w="26">片足 (26cm)</button>
-            <button class="preset-btn" type="button" data-w="60">体幅 (60cm)</button>
-            <button class="preset-btn" type="button" data-w="140">両腕広げ (140cm)</button>
-            <button class="preset-btn" type="button" data-w="220">ブロック壁 (220cm)</button>
+          <div id="zoomWrap" class="relative w-full h-56 bg-white">
+            <canvas id="zoomCanvas" class="w-full h-full block"></canvas>
           </div>
         </div>
 
-        <div class="card control-group">
-          <div class="control-label">
-            <label for="approachDist">アプローチ距離 (d・ボール中心基準)</label>
-            <span id="approachDistVal" class="control-value">150 cm</span>
+        <!-- 指標カード -->
+        <div class="grid grid-cols-2 gap-3">
+          <!-- メイン：ブロック角 & カバー率 -->
+          <div class="col-span-2 bg-slate-900 text-white rounded-2xl p-4 shadow-sm">
+            <div class="flex items-baseline justify-between gap-3">
+              <div>
+                <div class="text-xs font-semibold text-slate-300">ブロック角（防げる角度 θ）</div>
+                <div class="text-[11px] text-slate-400 mt-0.5" id="valAngleFormula">θ = 2 arctan(w / 2d)</div>
+              </div>
+              <div class="text-right">
+                <span id="valBlockAngle" class="text-3xl font-bold tracking-tight tabular-nums">14.8</span>
+                <span class="text-sm font-medium text-slate-300 ml-0.5">°</span>
+              </div>
+            </div>
+            <div class="mt-3 pt-3 border-t border-slate-700/80">
+              <div class="flex items-center justify-between text-xs mb-1.5">
+                <span class="text-slate-300">ゴールライン上の遮蔽幅：<strong id="valCoveredWidth" class="text-white tabular-nums">0.00m</strong></span>
+                <span id="valCoveragePct" class="font-bold text-sky-300 tabular-nums">0.0%</span>
+              </div>
+              <div class="w-full h-2 bg-slate-700 rounded-full overflow-hidden">
+                <div id="coverageBar" class="h-full bg-sky-400 rounded-full transition-all duration-75" style="width: 0%;"></div>
+              </div>
+            </div>
           </div>
-          <input id="approachDist" type="range" min="0" max="1000" step="1" value="150" />
-          <div class="presets">
-            <button class="preset-btn" type="button" data-d="0">0cm (180°)</button>
-            <button class="preset-btn" type="button" data-d="50">50cm</button>
-            <button class="preset-btn" type="button" data-d="150">150cm</button>
-            <button class="preset-btn" type="button" data-d="300">300cm</button>
+
+          <!-- 左右の偏り -->
+          <div class="col-span-2 bg-white rounded-2xl border border-slate-200 p-3.5 shadow-sm">
+            <div class="text-[11px] font-semibold text-slate-500">左右の偏り（ゴール中心基準の左端・右端オフセット）</div>
+            <div id="valOffsetText" class="mt-1 text-sm font-bold text-slate-900 tabular-nums">左端 -0.00m / 右端 +0.00m</div>
+            <div id="valAsymmetryNote" class="mt-0.5 text-[11px] text-slate-500">正面からのアプローチのため左右対称です。</div>
+          </div>
+
+          <!-- ゴールまでの距離・角度 -->
+          <div class="bg-white rounded-2xl border border-slate-200 p-3.5 shadow-sm">
+            <div class="text-[11px] font-semibold text-slate-500">ゴール中央までの距離</div>
+            <div class="mt-1 flex items-baseline gap-1">
+              <span id="valGoalDist" class="text-lg font-bold text-slate-900 tabular-nums">16.50</span>
+              <span class="text-xs text-slate-500">m</span>
+            </div>
+            <div id="valBearingAngle" class="text-[11px] text-slate-500 mt-0.5">正面 (0.0°)</div>
+          </div>
+
+          <!-- ボール表面〜守備中心線 -->
+          <div class="bg-white rounded-2xl border border-slate-200 p-3.5 shadow-sm">
+            <div class="text-[11px] font-semibold text-slate-500">中心間距離 / 表面からの隙間</div>
+            <div class="mt-1 flex items-baseline gap-1">
+              <span id="valCenterDist" class="text-lg font-bold text-sky-600 tabular-nums">100.0</span>
+              <span class="text-xs text-slate-500">cm</span>
+            </div>
+            <div id="valSurfaceGap" class="text-[11px] text-slate-500 mt-0.5">表面からの隙間 89.0cm</div>
           </div>
         </div>
 
-        <div class="metrics-grid">
-          <div class="metric">
-            <div class="metric-label">遮蔽角</div>
-            <div id="blockAngleVal" class="metric-val">-</div>
+        <!-- 距離別の遮蔽幅（パスコース基準） -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="px-4 py-2.5 border-b border-slate-100 flex items-center justify-between bg-slate-50/70">
+            <h2 class="text-xs font-bold text-slate-800">距離別の遮蔽幅（パスコース基準）</h2>
+            <span class="text-[11px] text-slate-500 font-medium">W(L) = w × (L / d)</span>
           </div>
-          <div class="metric">
-            <div class="metric-label">ゴールカバー率</div>
-            <div id="goalCoverVal" class="metric-val">-</div>
+          <div id="passLaneGrid" class="p-3 grid grid-cols-2 sm:grid-cols-4 gap-2"></div>
+        </div>
+
+        <!-- コントロールパネル -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-4">
+          <!-- 守備の幅 w -->
+          <div>
+            <div class="flex items-center justify-between mb-2">
+              <label for="widthNum" class="text-xs font-bold text-slate-800">守備の幅 (w)</label>
+              <div class="flex items-center gap-1">
+                <input id="widthNum" type="number" min="10" max="250" step="1" value="26" class="w-16 px-2 py-1 text-right text-sm font-bold text-slate-900 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-sky-500 tabular-nums">
+                <span class="text-xs font-medium text-slate-600">cm</span>
+              </div>
+            </div>
+            <input id="widthRange" type="range" min="10" max="250" step="1" value="26" class="w-full">
+            <div class="flex flex-wrap gap-1.5 mt-2">
+              <button type="button" data-width="26" class="preset-width px-2.5 py-1 text-xs font-medium rounded-lg border border-sky-500 bg-sky-50 text-sky-700 transition">片足 (26cm)</button>
+              <button type="button" data-width="50" class="preset-width px-2.5 py-1 text-xs font-medium rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-100 transition">肩幅 (50cm)</button>
+              <button type="button" data-width="100" class="preset-width px-2.5 py-1 text-xs font-medium rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-100 transition">体・足広げ (100cm)</button>
+            </div>
           </div>
-          <div class="metric">
-            <div class="metric-label">ゴールまでの距離</div>
-            <div id="goalDistVal" class="metric-val">-</div>
+
+          <!-- アプローチ距離 d -->
+          <div class="pt-3 border-t border-slate-100">
+            <div class="flex items-center justify-between mb-2">
+              <label for="distNum" class="text-xs font-bold text-slate-800">アプローチ距離 (d)（ボール中心基準）</label>
+              <div class="flex items-center gap-1">
+                <input id="distNum" type="number" min="0" max="1000" step="5" value="100" class="w-16 px-2 py-1 text-right text-sm font-bold text-slate-900 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-sky-500 tabular-nums">
+                <span class="text-xs font-medium text-slate-600">cm</span>
+              </div>
+            </div>
+            <input id="distRange" type="range" min="0" max="1000" step="5" value="100" class="w-full">
+            <div class="flex justify-between text-[10px] text-slate-400 mt-1 tabular-nums">
+              <span>0cm</span>
+              <span>250cm</span>
+              <span>500cm</span>
+              <span>750cm</span>
+              <span>1000cm</span>
+            </div>
           </div>
-          <div class="metric">
-            <div class="metric-label">ゴール開口角</div>
-            <div id="goalAngleVal" class="metric-val">-</div>
+
+          <!-- 基準寸法サマリー -->
+          <div class="pt-3 border-t border-slate-100 grid grid-cols-3 gap-2 text-center">
+            <div class="bg-slate-50 rounded-xl p-2 border border-slate-100">
+              <div class="text-[10px] text-slate-500">ピッチ</div>
+              <div id="specPitch" class="text-xs font-bold text-slate-800 tabular-nums">105×68m</div>
+            </div>
+            <div class="bg-slate-50 rounded-xl p-2 border border-slate-100">
+              <div class="text-[10px] text-slate-500">ゴール幅</div>
+              <div id="specGoal" class="text-xs font-bold text-slate-800 tabular-nums">7.32m</div>
+            </div>
+            <div class="bg-slate-50 rounded-xl p-2 border border-slate-100">
+              <div class="text-[10px] text-slate-500">ボール直径</div>
+              <div id="specBall" class="text-xs font-bold text-slate-800 tabular-nums">22.0cm</div>
+            </div>
           </div>
         </div>
 
-        <div class="card lane-card">
-          <h2>距離別の遮蔽幅（パスコース基準）</h2>
-          <table class="lane-table">
-            <thead>
-              <tr><th>距離</th><th>状態</th><th>遮蔽幅</th></tr>
-            </thead>
-            <tbody id="laneTableBody"></tbody>
-          </table>
-          <p class="note">※ 幾何射線モデル W(L) = w × (L / d) で算出。密着〜至近距離は物理的な接触ブロックとして扱ってください。</p>
-        </div>
       </aside>
     </div>
-  </div>
+  </main>
 
   <script>
     (function () {
-      const errBanner = document.getElementById("errBanner");
-      function showError(msg) {
-        if (!errBanner) return;
-        errBanner.style.display = "block";
-        errBanner.textContent = "描画エラー: " + msg;
-      }
-      window.addEventListener("error", (e) => showError(e.message || "不明なエラー"));
+      'use strict';
 
-      const SPECS = {
-        adult: { length: 105, width: 68, goal: 7.32, paDepth: 16.5, paWidth: 40.32, ballRadiusM: 0.11 },
-        youth: { length: 68, width: 50, goal: 5.0, paDepth: 12.0, paWidth: 30.0, ballRadiusM: 0.1025 }
+      // コート規格定義（単位：メートル）
+      // 座標系：上側（守備対象）ゴール中央を (0, 0)、ピッチ奥方向を +y とする
+      const MODES = {
+        adult: {
+          name: '大人用（11人制）',
+          pitchLength: 105.0,
+          pitchWidth: 68.0,
+          goalWidth: 7.32,
+          paDepth: 16.5,
+          paWidth: 40.32,
+          hasGoalArea: true,
+          gaDepth: 5.5,
+          gaWidth: 18.32,
+          penaltyMark: 11.0,
+          centerCircleR: 9.15,
+          penaltyArcR: 9.15,
+          ballDiameter: 0.22 // 5号球 (半径 11.0cm)
+        },
+        youth: {
+          name: '子供用（8人制）',
+          pitchLength: 68.0,
+          pitchWidth: 50.0,
+          goalWidth: 5.0,
+          paDepth: 12.0,
+          paWidth: 24.0,
+          hasGoalArea: true,
+          gaDepth: 4.0,
+          gaWidth: 12.0,
+          penaltyMark: 8.0,
+          centerCircleR: 7.0,
+          penaltyArcR: 7.0,
+          ballDiameter: 0.205 // 4号球 (半径 10.25cm)
+        }
       };
-      const LANE_DISTANCES = [3, 5, 10, 15, 20, 25, 30];
 
-      let mode = "adult";
-      let ball = { x: 0, y: 22 };
-      let isDragging = false;
+      const PASS_DISTANCES = [3, 5, 10, 15, 20, 25, 30];
 
-      const pitchCanvas = document.getElementById("pitchCanvas");
-      const insetCanvas = document.getElementById("insetCanvas");
-      const pitchCtx = pitchCanvas && pitchCanvas.getContext("2d");
-      const insetCtx = insetCanvas && insetCanvas.getContext("2d");
-      if (!pitchCtx || !insetCtx) {
-        showError("Canvas 2D コンテキストを取得できませんでした。");
-        return;
+      // 状態
+      const state = {
+        modeKey: 'adult',
+        ballX: 0.0,
+        ballY: 16.5,
+        blockWidthCm: 26,
+        approachDistCm: 100,
+        isDragging: false
+      };
+
+      // DOM要素
+      const el = {
+        btnAdult: document.getElementById('btnAdult'),
+        btnYouth: document.getElementById('btnYouth'),
+        pitchWrap: document.getElementById('pitchWrap'),
+        pitchCanvas: document.getElementById('pitchCanvas'),
+        zoomWrap: document.getElementById('zoomWrap'),
+        zoomCanvas: document.getElementById('zoomCanvas'),
+        warnBanner: document.getElementById('warnBanner'),
+        valBlockAngle: document.getElementById('valBlockAngle'),
+        valAngleFormula: document.getElementById('valAngleFormula'),
+        valCoveredWidth: document.getElementById('valCoveredWidth'),
+        valCoveragePct: document.getElementById('valCoveragePct'),
+        coverageBar: document.getElementById('coverageBar'),
+        valOffsetText: document.getElementById('valOffsetText'),
+        valAsymmetryNote: document.getElementById('valAsymmetryNote'),
+        valGoalDist: document.getElementById('valGoalDist'),
+        valBearingAngle: document.getElementById('valBearingAngle'),
+        valCenterDist: document.getElementById('valCenterDist'),
+        valSurfaceGap: document.getElementById('valSurfaceGap'),
+        passLaneGrid: document.getElementById('passLaneGrid'),
+        widthNum: document.getElementById('widthNum'),
+        widthRange: document.getElementById('widthRange'),
+        distNum: document.getElementById('distNum'),
+        distRange: document.getElementById('distRange'),
+        specPitch: document.getElementById('specPitch'),
+        specGoal: document.getElementById('specGoal'),
+        specBall: document.getElementById('specBall')
+      };
+
+      const pitchCtx = el.pitchCanvas.getContext('2d');
+      const zoomCtx = el.zoomCanvas.getContext('2d');
+      let pitchTransform = { scale: 1, originX: 0, originY: 0, width: 0, height: 0 };
+
+      function resizeCanvas(canvas, container) {
+        const rect = container.getBoundingClientRect();
+        const dpr = window.devicePixelRatio || 1;
+        const w = Math.max(1, rect.width);
+        const h = Math.max(1, rect.height);
+        canvas.width = Math.floor(w * dpr);
+        canvas.height = Math.floor(h * dpr);
+        const ctx = canvas.getContext('2d');
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        return { width: w, height: h };
       }
 
-      const shieldWidthEl = document.getElementById("shieldWidth");
-      const approachDistEl = document.getElementById("approachDist");
-      const shieldWidthVal = document.getElementById("shieldWidthVal");
-      const approachDistVal = document.getElementById("approachDistVal");
-      const blockAngleVal = document.getElementById("blockAngleVal");
-      const goalCoverVal = document.getElementById("goalCoverVal");
-      const goalDistVal = document.getElementById("goalDistVal");
-      const goalAngleVal = document.getElementById("goalAngleVal");
-      const ballCoordText = document.getElementById("ballCoordText");
-      const laneTableBody = document.getElementById("laneTableBody");
-
-      function normalizeAngle(a) {
-        while (a > Math.PI) a -= Math.PI * 2;
-        while (a < -Math.PI) a += Math.PI * 2;
-        return a;
+      function worldToScreen(wx, wy) {
+        return {
+          x: pitchTransform.originX + wx * pitchTransform.scale,
+          y: pitchTransform.originY + wy * pitchTransform.scale
+        };
       }
 
-      function getParams() {
-        const spec = SPECS[mode] || SPECS.adult;
-        const wM = Math.max(0.01, Number(shieldWidthEl.value) / 100);
-        const dM = Math.max(0, Number(approachDistEl.value) / 100);
-        return { spec, wM, dM };
+      function screenToWorld(sx, sy) {
+        return {
+          x: (sx - pitchTransform.originX) / pitchTransform.scale,
+          y: (sy - pitchTransform.originY) / pitchTransform.scale
+        };
       }
 
-      function computeMetrics() {
-        const { spec, wM, dM } = getParams();
-        const leftPost = { x: -spec.goal / 2, y: 0 };
-        const rightPost = { x: spec.goal / 2, y: 0 };
+      function drawRoundedRect(ctx, x, y, w, h, r) {
+        const rr = Math.min(r, w / 2, h / 2);
+        ctx.beginPath();
+        ctx.moveTo(x + rr, y);
+        ctx.lineTo(x + w - rr, y);
+        ctx.quadraticCurveTo(x + w, y, x + w, y + rr);
+        ctx.lineTo(x + w, y + h - rr);
+        ctx.quadraticCurveTo(x + w, y + h, x + w - rr, y + h);
+        ctx.lineTo(x + rr, y + h);
+        ctx.quadraticCurveTo(x, y + h, x, y + h - rr);
+        ctx.lineTo(x, y + rr);
+        ctx.quadraticCurveTo(x, y, x + rr, y);
+        ctx.closePath();
+      }
 
-        const goalDist = Math.hypot(-ball.x, -ball.y);
-        const aimAngle = Math.atan2(-ball.y, -ball.x);
+      /**
+       * 幾何計算（ボール中心基準）
+       */
+      function computeGeometry() {
+        const mode = MODES[state.modeKey];
+        const G = mode.goalWidth;
+        const halfG = G / 2;
+        const bx = state.ballX;
+        const by = Math.max(0.25, state.ballY);
 
-        const aLeft = Math.atan2(leftPost.y - ball.y, leftPost.x - ball.x);
-        const aRight = Math.atan2(rightPost.y - ball.y, rightPost.x - ball.x);
-        const goalAngle = Math.abs(normalizeAngle(aLeft - aRight));
+        const distToGoal = Math.hypot(bx, by);
+        const u = { x: -bx / distToGoal, y: -by / distToGoal };
+        const p = { x: -u.y, y: u.x };
 
-        const isZero = dM <= 0.0001;
-        const halfBlock = isZero ? Math.PI / 2 : Math.atan(wM / (2 * dM));
-        const blockAngle = isZero ? Math.PI : 2 * halfBlock;
+        const w = state.blockWidthCm / 100;
+        const halfW = w / 2;
+        const ballRadius = mode.ballDiameter / 2;
 
-        let coverRatio = 0;
-        if (isZero) {
-          coverRatio = 1;
+        const requestedD = state.approachDistCm / 100;
+        const maxD = Math.max(0, distToGoal - 0.05);
+        const isClamped = requestedD > maxD;
+        const dEff = Math.min(requestedD, maxD);
+        const isZeroDist = dEff <= 1e-6;
+
+        const bearingDeg = (Math.atan2(bx, by) * 180) / Math.PI;
+        const C = { x: bx + u.x * dEff, y: by + u.y * dEff };
+        const E1 = { x: C.x - p.x * halfW, y: C.y - p.y * halfW };
+        const E2 = { x: C.x + p.x * halfW, y: C.y + p.y * halfW };
+
+        let blockAngleDeg = 180.0;
+        let rawMin = -halfG;
+        let rawMax = halfG;
+        let covMin = -halfG;
+        let covMax = halfG;
+        let coveredWidth = G;
+        let coveragePct = 100.0;
+        let drawMinX = -mode.pitchWidth / 2;
+        let drawMaxX = mode.pitchWidth / 2;
+
+        if (!isZeroDist) {
+          const blockAngleRad = 2 * Math.atan(w / (2 * dEff));
+          blockAngleDeg = (blockAngleRad * 180) / Math.PI;
+
+          const extX = mode.pitchWidth * 0.9;
+          const intersectGoalLine = (E) => {
+            const vx = E.x - bx;
+            const vy = E.y - by;
+            if (vy >= -1e-5) {
+              const dir = vx >= 0 ? 1 : -1;
+              return bx + dir * extX;
+            }
+            const t = -by / vy;
+            return bx + t * vx;
+          };
+
+          const x1 = intersectGoalLine(E1);
+          const x2 = intersectGoalLine(E2);
+          rawMin = Math.min(x1, x2);
+          rawMax = Math.max(x1, x2);
+
+          drawMinX = Math.max(-mode.pitchWidth / 2 - 2, rawMin);
+          drawMaxX = Math.min(mode.pitchWidth / 2 + 2, rawMax);
+
+          covMin = Math.max(-halfG, rawMin);
+          covMax = Math.min(halfG, rawMax);
+          coveredWidth = Math.max(0, covMax - covMin);
+          coveragePct = (coveredWidth / G) * 100;
+        }
+
+        const surfaceGap = Math.max(0, dEff - ballRadius);
+
+        return {
+          mode,
+          G,
+          halfG,
+          bx,
+          by,
+          distToGoal,
+          u,
+          p,
+          w,
+          ballRadius,
+          dEff,
+          isClamped,
+          isZeroDist,
+          bearingDeg,
+          C,
+          E1,
+          E2,
+          blockAngleDeg,
+          rawMin,
+          rawMax,
+          drawMinX,
+          drawMaxX,
+          covMin,
+          covMax,
+          coveredWidth,
+          coveragePct,
+          surfaceGap
+        };
+      }
+
+      /**
+       * UIテキスト・距離別表の更新
+       */
+      function updateUI(geo) {
+        el.valBlockAngle.textContent = geo.blockAngleDeg.toFixed(1);
+        el.valAngleFormula.textContent = geo.isZeroDist
+          ? 'd = 0cm（完全密着・前方180°遮蔽）'
+          : 'θ = 2 arctan(w / 2d)';
+
+        el.valCoveredWidth.textContent = `${geo.coveredWidth.toFixed(2)}m / ${geo.G.toFixed(2)}m`;
+        el.valCoveragePct.textContent = `${geo.coveragePct.toFixed(1)}%`;
+        el.coverageBar.style.width = `${Math.min(100, geo.coveragePct).toFixed(1)}%`;
+
+        const fmtSigned = (v) => `${v >= 0 ? '+' : ''}${v.toFixed(2)}m`;
+        if (geo.isZeroDist) {
+          el.valOffsetText.textContent = `左端 -${geo.halfG.toFixed(2)}m / 右端 +${geo.halfG.toFixed(2)}m`;
+          el.valAsymmetryNote.textContent = 'ボール中心に完全密着しているためゴール全体を遮蔽します。';
+        } else if (geo.coveredWidth <= 0.001) {
+          el.valOffsetText.textContent = 'ゴール内への遮蔽なし';
+          el.valAsymmetryNote.textContent = '遮蔽区間がゴール枠の外側にあります。';
         } else {
-          const samples = 180;
-          let blocked = 0;
-          const minA = Math.min(aLeft, aRight);
-          const span = Math.abs(normalizeAngle(aLeft - aRight));
-          for (let i = 0; i <= samples; i++) {
-            const t = normalizeAngle(minA + (span * i) / samples);
-            if (Math.abs(normalizeAngle(t - aimAngle)) <= halfBlock) blocked++;
-          }
-          coverRatio = blocked / (samples + 1);
-        }
-
-        return {
-          spec, wM, dM, isZero, goalDist, goalAngle,
-          blockAngle, halfBlock, aimAngle,
-          blockStart: aimAngle - halfBlock,
-          blockEnd: aimAngle + halfBlock,
-          coverRatio
-        };
-      }
-
-      function updateLaneTable(wM, dM, isZero) {
-        laneTableBody.innerHTML = "";
-        for (const dist of LANE_DISTANCES) {
-          const tr = document.createElement("tr");
-          const tdD = document.createElement("td");
-          const tdS = document.createElement("td");
-          const tdW = document.createElement("td");
-          tdD.textContent = `${dist} m`;
-
-          if (isZero) {
-            tdS.textContent = "密着基準";
-            tdW.textContent = "∞ (180°)";
-          } else if (dist < dM) {
-            tr.className = "behind";
-            tdS.textContent = "守備手前";
-            tdW.textContent = "-";
+          el.valOffsetText.textContent = `左端 ${fmtSigned(geo.covMin)} / 右端 ${fmtSigned(geo.covMax)}`;
+          const diff = Math.abs(Math.abs(geo.covMin) - Math.abs(geo.covMax));
+          if (Math.abs(geo.bearingDeg) < 0.5 || diff < 0.02) {
+            el.valAsymmetryNote.textContent = '正面からのアプローチのため左右ほぼ対称です。';
           } else {
-            const widthM = wM * (dist / dM);
-            tdS.textContent = "射線内";
-            tdW.textContent = widthM >= 100 ? `${widthM.toFixed(0)} m` : `${widthM.toFixed(2)} m`;
+            const side = geo.bx < 0 ? '左' : '右';
+            el.valAsymmetryNote.textContent = `${side}角度からのため、左右の影の伸び方に ${diff.toFixed(2)}m の差があります。`;
           }
-          tr.append(tdD, tdS, tdW);
-          laneTableBody.appendChild(tr);
+        }
+
+        el.valGoalDist.textContent = geo.distToGoal.toFixed(2);
+        const absDeg = Math.abs(geo.bearingDeg);
+        if (absDeg < 0.2) {
+          el.valBearingAngle.textContent = '正面 (0.0°)';
+        } else {
+          el.valBearingAngle.textContent = `${geo.bearingDeg < 0 ? '左' : '右'} ${absDeg.toFixed(1)}°`;
+        }
+
+        el.valCenterDist.textContent = (geo.dEff * 100).toFixed(1);
+        el.valSurfaceGap.textContent = geo.isZeroDist
+          ? '表面からの隙間 0.0cm（密着）'
+          : `表面からの隙間 ${(geo.surfaceGap * 100).toFixed(1)}cm`;
+
+        if (geo.isClamped) {
+          el.warnBanner.classList.remove('hidden');
+          el.warnBanner.textContent = `アプローチ距離がボール〜ゴール中心の距離 (${geo.distToGoal.toFixed(2)}m) を超えたため、${geo.dEff.toFixed(2)}m に制限して計算しています。`;
+        } else {
+          el.warnBanner.classList.add('hidden');
+        }
+
+        el.specPitch.textContent = `${geo.mode.pitchLength}×${geo.mode.pitchWidth}m`;
+        el.specGoal.textContent = `${geo.mode.goalWidth.toFixed(2)}m`;
+        el.specBall.textContent = `${(geo.mode.ballDiameter * 100).toFixed(1)}cm`;
+
+        // 距離別の遮蔽幅（パスコース基準）
+        el.passLaneGrid.innerHTML = PASS_DISTANCES.map((L) => {
+          if (geo.isZeroDist) {
+            return `
+              <div class="rounded-xl border border-sky-300 bg-sky-50 px-2 py-2 text-center">
+                <div class="text-[11px] font-bold text-slate-600">${L}m先</div>
+                <div class="text-sm font-bold text-sky-700 mt-0.5 tabular-nums">∞（180°）</div>
+                <div class="text-[10px] font-semibold text-sky-600">全域遮蔽</div>
+              </div>
+            `;
+          }
+          const isBefore = L < geo.dEff;
+          const widthAtL = geo.w * (L / geo.dEff);
+          return `
+            <div class="rounded-xl border px-2 py-2 text-center ${isBefore ? 'border-dashed border-slate-300 bg-slate-100 opacity-70' : 'border-slate-200 bg-slate-50'}">
+              <div class="text-[11px] font-bold text-slate-600">${L}m先</div>
+              <div class="text-sm font-bold ${isBefore ? 'text-slate-500' : 'text-sky-600'} mt-0.5 tabular-nums">${widthAtL.toFixed(2)}m</div>
+              <div class="text-[10px] font-medium text-slate-500">${isBefore ? '（守備手前）' : '遮蔽幅'}</div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      /**
+       * ペナルティエリア・ゴールエリア描画ヘルパー
+       */
+      function drawPenaltyBox(ctx, mode, isTop, scale) {
+        const yLine = isTop ? 0 : mode.pitchLength;
+        const dir = isTop ? 1 : -1;
+
+        // ペナルティエリア
+        const paY0 = isTop ? yLine : yLine - mode.paDepth;
+        const paTL = worldToScreen(-mode.paWidth / 2, paY0);
+        ctx.strokeRect(paTL.x, paTL.y, mode.paWidth * scale, mode.paDepth * scale);
+
+        // ゴールエリア
+        if (mode.hasGoalArea) {
+          const gaY0 = isTop ? yLine : yLine - mode.gaDepth;
+          const gaTL = worldToScreen(-mode.gaWidth / 2, gaY0);
+          ctx.strokeRect(gaTL.x, gaTL.y, mode.gaWidth * scale, mode.gaDepth * scale);
+        }
+
+        // Pマーク
+        const pS = worldToScreen(0, yLine + dir * mode.penaltyMark);
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.92)';
+        ctx.beginPath();
+        ctx.arc(pS.x, pS.y, 2.5, 0, Math.PI * 2);
+        ctx.fill();
+
+        // ペナルティアーク
+        const dyPa = mode.paDepth - mode.penaltyMark;
+        if (dyPa < mode.penaltyArcR && dyPa > 0) {
+          const halfA = Math.acos(dyPa / mode.penaltyArcR);
+          ctx.beginPath();
+          if (isTop) {
+            ctx.arc(pS.x, pS.y, mode.penaltyArcR * scale, Math.PI / 2 - halfA, Math.PI / 2 + halfA);
+          } else {
+            ctx.arc(pS.x, pS.y, mode.penaltyArcR * scale, -Math.PI / 2 - halfA, -Math.PI / 2 + halfA);
+          }
+          ctx.stroke();
         }
       }
 
-      function pitchLayout(spec) {
-        const padX = 56, padTop = 36, padBottom = 32;
+      /**
+       * フルコート図の描画
+       */
+      function drawPitch(geo) {
+        const { width, height } = resizeCanvas(el.pitchCanvas, el.pitchWrap);
+        const mode = geo.mode;
+
+        const padX = 24;
+        const padTop = 34;
+        const padBottom = 26;
         const scale = Math.min(
-          (pitchCanvas.width - padX * 2) / spec.width,
-          (pitchCanvas.height - padTop - padBottom) / (spec.length * 0.65)
+          (width - padX * 2) / mode.pitchWidth,
+          (height - padTop - padBottom) / mode.pitchLength
         );
-        return { padX, padTop, scale };
-      }
 
-      function pitchToCanvas(xM, yM, spec) {
-        const { padTop, scale } = pitchLayout(spec);
-        return { cx: pitchCanvas.width / 2 + xM * scale, cy: padTop + yM * scale, scale };
-      }
-
-      function canvasToPitch(clientX, clientY, spec) {
-        const rect = pitchCanvas.getBoundingClientRect();
-        const x = ((clientX - rect.left) / Math.max(1, rect.width)) * pitchCanvas.width;
-        const y = ((clientY - rect.top) / Math.max(1, rect.height)) * pitchCanvas.height;
-        const { padTop, scale } = pitchLayout(spec);
-        return {
-          x: Math.max(-spec.width / 2, Math.min(spec.width / 2, (x - pitchCanvas.width / 2) / scale)),
-          y: Math.max(0.5, Math.min(spec.length * 0.65, (y - padTop) / scale))
+        pitchTransform = {
+          scale,
+          originX: width / 2,
+          originY: padTop,
+          width,
+          height
         };
+
+        const ctx = pitchCtx;
+        ctx.clearRect(0, 0, width, height);
+
+        // ピッチ外周背景
+        ctx.fillStyle = '#1e5b33';
+        ctx.fillRect(0, 0, width, height);
+
+        const pTL = worldToScreen(-mode.pitchWidth / 2, 0);
+        const pW = mode.pitchWidth * scale;
+        const pH = mode.pitchLength * scale;
+
+        // 芝生ストライプ
+        const stripeCount = 12;
+        const stripeH = pH / stripeCount;
+        for (let i = 0; i < stripeCount; i++) {
+          ctx.fillStyle = i % 2 === 0 ? '#2b7a46' : '#31864d';
+          ctx.fillRect(pTL.x, pTL.y + i * stripeH, pW, stripeH + 0.5);
+        }
+
+        // ピッチライン
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)';
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(pTL.x, pTL.y, pW, pH);
+
+        // ハーフウェーライン
+        const midY = worldToScreen(0, mode.pitchLength / 2).y;
+        ctx.beginPath();
+        ctx.moveTo(pTL.x, midY);
+        ctx.lineTo(pTL.x + pW, midY);
+        ctx.stroke();
+
+        // センターサークル
+        const centerS = worldToScreen(0, mode.pitchLength / 2);
+        ctx.beginPath();
+        ctx.arc(centerS.x, centerS.y, mode.centerCircleR * scale, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.9)';
+        ctx.beginPath();
+        ctx.arc(centerS.x, centerS.y, 2.8, 0, Math.PI * 2);
+        ctx.fill();
+
+        // 上下ペナルティエリア
+        drawPenaltyBox(ctx, mode, true, scale);
+        drawPenaltyBox(ctx, mode, false, scale);
+
+        // 上下ゴール枠
+        const postLT = worldToScreen(-geo.halfG, 0);
+        const postRT = worldToScreen(geo.halfG, 0);
+        const goalDepthPx = Math.max(7, 1.8 * scale);
+
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.22)';
+        ctx.fillRect(postLT.x, postLT.y - goalDepthPx, postRT.x - postLT.x, goalDepthPx);
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(postLT.x, postLT.y - goalDepthPx, postRT.x - postLT.x, goalDepthPx);
+
+        const postLB = worldToScreen(-geo.halfG, mode.pitchLength);
+        const postRB = worldToScreen(geo.halfG, mode.pitchLength);
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.14)';
+        ctx.fillRect(postLB.x, postLB.y, postRB.x - postLB.x, goalDepthPx);
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.65)';
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(postLB.x, postLB.y, postRB.x - postLB.x, goalDepthPx);
+
+        const ballS = worldToScreen(geo.bx, geo.by);
+
+        // ブロックコーンの描画（ピッチ内クリップ）
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(pTL.x, pTL.y, pW, pH);
+        ctx.clip();
+
+        if (geo.isZeroDist) {
+          // d = 0：ボール中心から前方180°の半平面を青で塗りつぶし
+          const big = Math.max(mode.pitchWidth, mode.pitchLength) * 1.5;
+          const p1 = worldToScreen(geo.bx - geo.p.x * big, geo.by - geo.p.y * big);
+          const p2 = worldToScreen(geo.bx + geo.p.x * big, geo.by + geo.p.y * big);
+          const p3 = worldToScreen(geo.bx + geo.p.x * big + geo.u.x * big, geo.by + geo.p.y * big + geo.u.y * big);
+          const p4 = worldToScreen(geo.bx - geo.p.x * big + geo.u.x * big, geo.by - geo.p.y * big + geo.u.y * big);
+
+          ctx.beginPath();
+          ctx.moveTo(p1.x, p1.y);
+          ctx.lineTo(p2.x, p2.y);
+          ctx.lineTo(p3.x, p3.y);
+          ctx.lineTo(p4.x, p4.y);
+          ctx.closePath();
+          ctx.fillStyle = 'rgba(56, 189, 248, 0.28)';
+          ctx.fill();
+
+          ctx.strokeStyle = '#38bdf8';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(p1.x, p1.y);
+          ctx.lineTo(p2.x, p2.y);
+          ctx.stroke();
+        } else {
+          // 通常時：ゴール外含む影 + ゴール内の青いコーン
+          const leftExtS = worldToScreen(geo.drawMinX, 0);
+          const rightExtS = worldToScreen(geo.drawMaxX, 0);
+
+          ctx.beginPath();
+          ctx.moveTo(ballS.x, ballS.y);
+          ctx.lineTo(leftExtS.x, leftExtS.y);
+          ctx.lineTo(rightExtS.x, rightExtS.y);
+          ctx.closePath();
+          ctx.fillStyle = 'rgba(56, 189, 248, 0.18)';
+          ctx.fill();
+
+          if (geo.coveredWidth > 0.001) {
+            const covLS = worldToScreen(geo.covMin, 0);
+            const covRS = worldToScreen(geo.covMax, 0);
+            ctx.beginPath();
+            ctx.moveTo(ballS.x, ballS.y);
+            ctx.lineTo(covLS.x, covLS.y);
+            ctx.lineTo(covRS.x, covRS.y);
+            ctx.closePath();
+            ctx.fillStyle = 'rgba(56, 189, 248, 0.36)';
+            ctx.fill();
+          }
+
+          ctx.strokeStyle = 'rgba(255, 255, 255, 0.8)';
+          ctx.lineWidth = 1.3;
+          ctx.beginPath();
+          ctx.moveTo(ballS.x, ballS.y);
+          ctx.lineTo(leftExtS.x, leftExtS.y);
+          ctx.moveTo(ballS.x, ballS.y);
+          ctx.lineTo(rightExtS.x, rightExtS.y);
+          ctx.stroke();
+        }
+        ctx.restore();
+
+        // ゴールライン上の遮蔽ハイライト帯
+        if (geo.coveredWidth > 0.001) {
+          const covLS = worldToScreen(geo.covMin, 0);
+          const covRS = worldToScreen(geo.covMax, 0);
+          ctx.strokeStyle = '#38bdf8';
+          ctx.lineWidth = 7;
+          ctx.lineCap = 'butt';
+          ctx.beginPath();
+          ctx.moveTo(covLS.x, covLS.y);
+          ctx.lineTo(covRS.x, covRS.y);
+          ctx.stroke();
+        }
+
+        // ゴール中心基準線（破線）
+        const goalCenterS = worldToScreen(0, 0);
+        ctx.save();
+        ctx.setLineDash([4, 4]);
+        ctx.strokeStyle = 'rgba(15, 23, 42, 0.72)';
+        ctx.lineWidth = 1.3;
+        ctx.beginPath();
+        ctx.moveTo(ballS.x, ballS.y);
+        ctx.lineTo(goalCenterS.x, goalCenterS.y);
+        ctx.stroke();
+        ctx.restore();
+
+        // 上側ゴールラベル
+        ctx.fillStyle = '#ffffff';
+        ctx.font = 'bold 11px Inter, "Noto Sans JP", sans-serif';
+        ctx.textAlign = 'center';
+        const topLabel = geo.isZeroDist
+          ? `遮蔽 ${geo.G.toFixed(2)}m / ${geo.G.toFixed(2)}m（100%）`
+          : `遮蔽 ${geo.coveredWidth.toFixed(2)}m / ${geo.G.toFixed(2)}m（${geo.coveragePct.toFixed(0)}%）`;
+        ctx.fillText(topLabel, pitchTransform.originX, postLT.y - goalDepthPx - 8);
+
+        // 守備バー
+        const E1S = worldToScreen(geo.E1.x, geo.E1.y);
+        const E2S = worldToScreen(geo.E2.x, geo.E2.y);
+        const barCS = worldToScreen(geo.C.x, geo.C.y);
+        const barLenPx = Math.max(10, Math.hypot(E2S.x - E1S.x, E2S.y - E1S.y));
+        const barThickPx = 6;
+        const barAngle = Math.atan2(E2S.y - E1S.y, E2S.x - E1S.x);
+
+        ctx.save();
+        ctx.translate(barCS.x, barCS.y);
+        ctx.rotate(barAngle);
+        drawRoundedRect(ctx, -barLenPx / 2, -barThickPx / 2, barLenPx, barThickPx, barThickPx / 2);
+        ctx.fillStyle = '#bae6fd';
+        ctx.fill();
+        ctx.strokeStyle = '#0284c7';
+        ctx.lineWidth = 1.8;
+        ctx.stroke();
+        ctx.restore();
+
+        // ボール
+        const ballRpx = Math.max(7.5, geo.ballRadius * scale * 2.5);
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(ballS.x, ballS.y, ballRpx + 4.5, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(56, 189, 248, 0.35)';
+        ctx.fill();
+        ctx.beginPath();
+        ctx.arc(ballS.x, ballS.y, ballRpx, 0, Math.PI * 2);
+        ctx.fillStyle = '#ffffff';
+        ctx.fill();
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = '#0f172a';
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(ballS.x, ballS.y, ballRpx * 0.38, 0, Math.PI * 2);
+        ctx.fillStyle = '#0f172a';
+        ctx.fill();
+        ctx.restore();
       }
 
-      function drawInset(m) {
-        const w = insetCanvas.width, h = insetCanvas.height;
-        insetCtx.clearRect(0, 0, w, h);
-        insetCtx.fillStyle = "#0f172a";
-        insetCtx.fillRect(0, 0, w, h);
+      /**
+       * 水平・垂直寸法線ヘルパー
+       */
+      function drawHDim(ctx, x1, x2, y, label, color) {
+        ctx.save();
+        ctx.strokeStyle = color;
+        ctx.fillStyle = color;
+        ctx.lineWidth = 1.1;
+        ctx.beginPath();
+        ctx.moveTo(x1, y);
+        ctx.lineTo(x2, y);
+        ctx.moveTo(x1, y - 4);
+        ctx.lineTo(x1, y + 4);
+        ctx.moveTo(x2, y - 4);
+        ctx.lineTo(x2, y + 4);
+        ctx.stroke();
+        ctx.font = 'bold 11px Inter, "Noto Sans JP", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'bottom';
+        ctx.fillText(label, (x1 + x2) / 2, y - 3);
+        ctx.restore();
+      }
 
-        const ballX = 90, ballY = h / 2;
-        const maxSpanM = Math.max(m.dM * 1.35, 2.0);
-        const pxPerM = (w - 170) / maxSpanM;
+      function drawVDim(ctx, targetX, lineX, y1, y2, label, color) {
+        ctx.save();
+        ctx.strokeStyle = color;
+        ctx.fillStyle = color;
+        ctx.lineWidth = 1.1;
+        ctx.beginPath();
+        ctx.moveTo(targetX, y1);
+        ctx.lineTo(lineX + 4, y1);
+        ctx.moveTo(targetX, y2);
+        ctx.lineTo(lineX + 4, y2);
+        ctx.moveTo(lineX, y1);
+        ctx.lineTo(lineX, y2);
+        ctx.stroke();
 
-        insetCtx.strokeStyle = "rgba(148, 163, 184, 0.45)";
-        insetCtx.setLineDash([4, 4]);
-        insetCtx.beginPath();
-        insetCtx.moveTo(ballX, ballY);
-        insetCtx.lineTo(w - 30, ballY);
-        insetCtx.stroke();
-        insetCtx.setLineDash([]);
+        const a = 3.5;
+        ctx.beginPath();
+        ctx.moveTo(lineX - a, y1 + a);
+        ctx.lineTo(lineX, y1);
+        ctx.lineTo(lineX + a, y1 + a);
+        ctx.moveTo(lineX - a, y2 - a);
+        ctx.lineTo(lineX, y2);
+        ctx.lineTo(lineX + a, y2 - a);
+        ctx.stroke();
 
-        const defX = Math.min(w - 40, ballX + m.dM * pxPerM);
-        const halfDefPx = Math.min((m.wM / 2) * pxPerM, h * 0.44);
-        const clampedHalfAngle = Math.min(m.halfBlock, Math.PI * 0.46);
+        ctx.font = 'bold 10.5px Inter, "Noto Sans JP", sans-serif';
+        ctx.textBaseline = 'middle';
+        ctx.textAlign = 'left';
+        ctx.fillText(label, lineX + 6, (y1 + y2) / 2);
+        ctx.restore();
+      }
 
-        insetCtx.fillStyle = "rgba(249, 115, 22, 0.2)";
-        insetCtx.beginPath();
-        insetCtx.moveTo(ballX, ballY);
-        insetCtx.lineTo(w - 30, ballY - Math.tan(clampedHalfAngle) * (w - 30 - ballX));
-        insetCtx.lineTo(w - 30, ballY + Math.tan(clampedHalfAngle) * (w - 30 - ballX));
-        insetCtx.closePath();
-        insetCtx.fill();
+      /**
+       * 自動スケール拡大図の描画（ボール中心基準）
+       */
+      function drawZoom(geo) {
+        const { width, height } = resizeCanvas(el.zoomCanvas, el.zoomWrap);
+        const ctx = zoomCtx;
+        ctx.clearRect(0, 0, width, height);
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, width, height);
 
-        insetCtx.strokeStyle = "#f97316";
-        insetCtx.lineWidth = 5;
-        insetCtx.beginPath();
-        insetCtx.moveTo(defX, ballY - halfDefPx);
-        insetCtx.lineTo(defX, ballY + halfDefPx);
-        insetCtx.stroke();
+        const padTop = 36;
+        const padBottom = 26;
+        const padX = 76;
 
-        insetCtx.fillStyle = "#38bdf8";
-        insetCtx.beginPath();
-        insetCtx.arc(ballX, ballY, 12, 0, Math.PI * 2);
-        insetCtx.fill();
+        const spanY = Math.max(0.55, geo.dEff + geo.ballRadius + 0.25);
+        const spanX = Math.max(0.65, geo.w * 1.35);
+        const scale = Math.min((height - padTop - padBottom) / spanY, (width - padX * 2) / spanX);
 
-        insetCtx.fillStyle = "#e2e8f0";
-        insetCtx.font = "12px sans-serif";
-        insetCtx.fillText(`d = ${(m.dM * 100).toFixed(0)} cm`, Math.max(12, defX - 28), 22);
-        insetCtx.fillText(`w = ${(m.wM * 100).toFixed(0)} cm`, Math.max(12, defX - 28), h - 10);
+        const cx = width / 2;
+        const ballY = height - padBottom - geo.ballRadius * scale;
+        const ballRpx = Math.max(7, geo.ballRadius * scale);
+        const barLenPx = Math.max(14, geo.w * scale);
+        const barThickPx = Math.max(8, Math.min(16, barLenPx * 0.16));
+        const barY = ballY - geo.dEff * scale;
+
+        if (geo.isZeroDist) {
+          // d = 0：前方180°の半平面
+          ctx.fillStyle = 'rgba(56, 189, 248, 0.22)';
+          ctx.fillRect(0, 0, width, ballY);
+
+          ctx.strokeStyle = '#0284c7';
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.moveTo(0, ballY);
+          ctx.lineTo(width, ballY);
+          ctx.stroke();
+
+          ctx.save();
+          ctx.setLineDash([4, 4]);
+          ctx.strokeStyle = '#64748b';
+          ctx.lineWidth = 1.2;
+          ctx.beginPath();
+          ctx.moveTo(cx, ballY);
+          ctx.lineTo(cx, 12);
+          ctx.stroke();
+          ctx.restore();
+
+          drawRoundedRect(ctx, cx - barLenPx / 2, ballY - barThickPx / 2, barLenPx, barThickPx, barThickPx / 2);
+          ctx.fillStyle = '#bae6fd';
+          ctx.fill();
+          ctx.strokeStyle = '#0284c7';
+          ctx.lineWidth = 2;
+          ctx.stroke();
+
+          ctx.beginPath();
+          ctx.arc(cx, ballY, ballRpx, 0, Math.PI * 2);
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.9)';
+          ctx.fill();
+          ctx.strokeStyle = '#0f172a';
+          ctx.lineWidth = 1.8;
+          ctx.stroke();
+
+          ctx.fillStyle = '#0369a1';
+          ctx.font = 'bold 11.5px Inter, "Noto Sans JP", sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText('θ = 180.0°（d = 0cm・完全密着）', cx, 22);
+          ctx.fillText(`w = ${(geo.w * 100).toFixed(0)}cm / ゴールカバー 100%`, cx, Math.max(40, ballY - ballRpx - 12));
+          return;
+        }
+
+        // 通常時：発散するレイ
+        const slope = (geo.w / 2) / Math.max(0.01, geo.dEff);
+        const rayTopY = 8;
+        const topDx = slope * (ballY - rayTopY);
+
+        ctx.beginPath();
+        ctx.moveTo(cx, ballY);
+        ctx.lineTo(cx - topDx, rayTopY);
+        ctx.lineTo(cx + topDx, rayTopY);
+        ctx.closePath();
+        ctx.fillStyle = 'rgba(56, 189, 248, 0.14)';
+        ctx.fill();
+
+        ctx.strokeStyle = '#0284c7';
+        ctx.lineWidth = 1.3;
+        ctx.beginPath();
+        ctx.moveTo(cx, ballY);
+        ctx.lineTo(cx - topDx, rayTopY);
+        ctx.moveTo(cx, ballY);
+        ctx.lineTo(cx + topDx, rayTopY);
+        ctx.stroke();
+
+        // 中心破線
+        ctx.save();
+        ctx.setLineDash([4, 4]);
+        ctx.strokeStyle = '#64748b';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.moveTo(cx, ballY);
+        ctx.lineTo(cx, rayTopY);
+        ctx.stroke();
+        ctx.restore();
+
+        // 守備バー
+        drawRoundedRect(ctx, cx - barLenPx / 2, barY - barThickPx / 2, barLenPx, barThickPx, barThickPx / 2);
+        ctx.fillStyle = '#bae6fd';
+        ctx.fill();
+        ctx.strokeStyle = '#0284c7';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        // 幅 w 寸法線
+        drawHDim(ctx, cx - barLenPx / 2, cx + barLenPx / 2, Math.max(16, barY - barThickPx / 2 - 12), `w = ${(geo.w * 100).toFixed(0)}cm`, '#0369a1');
+
+        // ボール
+        ctx.beginPath();
+        ctx.arc(cx, ballY, ballRpx, 0, Math.PI * 2);
+        ctx.fillStyle = '#f8fafc';
+        ctx.fill();
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = 1.8;
+        ctx.stroke();
+
+        // 中心点
+        ctx.fillStyle = '#0f172a';
+        ctx.beginPath();
+        ctx.arc(cx, ballY, 2.4, 0, Math.PI * 2);
+        ctx.arc(cx, barY, 2.4, 0, Math.PI * 2);
+        ctx.fill();
+
+        // 右側寸法線：中心間距離 d
+        const rightX = Math.min(width - 62, cx + Math.max(barLenPx / 2, ballRpx) + 18);
+        drawVDim(ctx, cx, rightX, barY, ballY, `d ${(geo.dEff * 100).toFixed(0)}cm`, '#0f172a');
+
+        // 下部ラベル
+        ctx.fillStyle = '#64748b';
+        ctx.font = '500 10px Inter, "Noto Sans JP", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(`ボール直径 ${(geo.mode.ballDiameter * 100).toFixed(1)}cm（基準：ボール中心）`, cx, height - 8);
       }
 
       function render() {
-        const m = computeMetrics();
-        const { spec, isZero, aimAngle, blockStart, blockEnd } = m;
-
-        pitchCtx.clearRect(0, 0, pitchCanvas.width, pitchCanvas.height);
-        pitchCtx.fillStyle = "#15803d";
-        pitchCtx.fillRect(0, 0, pitchCanvas.width, pitchCanvas.height);
-
-        const tl = pitchToCanvas(-spec.width / 2, 0, spec);
-        const br = pitchToCanvas(spec.width / 2, spec.length * 0.65, spec);
-        const scale = tl.scale;
-
-        pitchCtx.strokeStyle = "rgba(255,255,255,0.85)";
-        pitchCtx.lineWidth = 2;
-        pitchCtx.strokeRect(tl.cx, tl.cy, br.cx - tl.cx, br.cy - tl.cy);
-
-        const pa = pitchToCanvas(-spec.paWidth / 2, 0, spec);
-        pitchCtx.strokeRect(pa.cx, pa.cy, spec.paWidth * scale, spec.paDepth * scale);
-
-        const gl = pitchToCanvas(-spec.goal / 2, 0, spec);
-        pitchCtx.fillStyle = "rgba(255,255,255,0.22)";
-        pitchCtx.fillRect(gl.cx, gl.cy - 12, spec.goal * scale, 12);
-        pitchCtx.strokeStyle = "#ffffff";
-        pitchCtx.lineWidth = 4;
-        pitchCtx.beginPath();
-        pitchCtx.moveTo(gl.cx, gl.cy);
-        pitchCtx.lineTo(gl.cx + spec.goal * scale, gl.cy);
-        pitchCtx.stroke();
-
-        const ballPt = pitchToCanvas(ball.x, ball.y, spec);
-
-        pitchCtx.save();
-        pitchCtx.beginPath();
-        pitchCtx.rect(tl.cx, tl.cy, br.cx - tl.cx, br.cy - tl.cy);
-        pitchCtx.clip();
-
-        pitchCtx.fillStyle = "rgba(249, 115, 22, 0.28)";
-        pitchCtx.strokeStyle = "rgba(251, 146, 60, 0.9)";
-        pitchCtx.lineWidth = 2;
-        pitchCtx.beginPath();
-        pitchCtx.moveTo(ballPt.cx, ballPt.cy);
-        pitchCtx.arc(
-          ballPt.cx, ballPt.cy, 900,
-          isZero ? aimAngle - Math.PI / 2 : blockStart,
-          isZero ? aimAngle + Math.PI / 2 : blockEnd
-        );
-        pitchCtx.closePath();
-        pitchCtx.fill();
-        pitchCtx.stroke();
-        pitchCtx.restore();
-
-        const goalPt = pitchToCanvas(0, 0, spec);
-        pitchCtx.strokeStyle = "rgba(56, 189, 248, 0.7)";
-        pitchCtx.setLineDash([6, 6]);
-        pitchCtx.beginPath();
-        pitchCtx.moveTo(ballPt.cx, ballPt.cy);
-        pitchCtx.lineTo(goalPt.cx, goalPt.cy);
-        pitchCtx.stroke();
-        pitchCtx.setLineDash([]);
-
-        pitchCtx.fillStyle = "#ffffff";
-        pitchCtx.beginPath();
-        pitchCtx.arc(ballPt.cx, ballPt.cy, Math.max(7, spec.ballRadiusM * scale * 2.4), 0, Math.PI * 2);
-        pitchCtx.fill();
-        pitchCtx.lineWidth = 2;
-        pitchCtx.strokeStyle = "#0f172a";
-        pitchCtx.stroke();
-
-        shieldWidthVal.textContent = `${shieldWidthEl.value} cm`;
-        approachDistVal.textContent = `${approachDistEl.value} cm`;
-        ballCoordText.textContent = `ボール位置: 横 ${ball.x.toFixed(1)}m / ゴール前 ${ball.y.toFixed(1)}m`;
-        blockAngleVal.textContent = isZero ? "180.0°" : `${((m.blockAngle * 180) / Math.PI).toFixed(1)}°`;
-        goalCoverVal.textContent = `${(m.coverRatio * 100).toFixed(1)}%`;
-        goalDistVal.textContent = `${m.goalDist.toFixed(1)} m`;
-        goalAngleVal.textContent = `${((m.goalAngle * 180) / Math.PI).toFixed(1)}°`;
-
-        updateLaneTable(m.wM, m.dM, isZero);
-        drawInset(m);
+        const geo = computeGeometry();
+        updateUI(geo);
+        drawPitch(geo);
+        drawZoom(geo);
       }
 
-      pitchCanvas.addEventListener("pointerdown", (e) => {
-        isDragging = true;
-        pitchCanvas.setPointerCapture(e.pointerId);
-        ball = canvasToPitch(e.clientX, e.clientY, SPECS[mode]);
+      function setBallWorld(wx, wy) {
+        const mode = MODES[state.modeKey];
+        const halfW = mode.pitchWidth / 2;
+        state.ballX = Math.max(-halfW, Math.min(halfW, wx));
+        state.ballY = Math.max(0.5, Math.min(mode.pitchLength - 0.5, wy));
         render();
-      });
-      pitchCanvas.addEventListener("pointermove", (e) => {
-        if (!isDragging) return;
-        ball = canvasToPitch(e.clientX, e.clientY, SPECS[mode]);
+      }
+
+      function setMode(modeKey) {
+        state.modeKey = modeKey;
+        const isAdult = modeKey === 'adult';
+        el.btnAdult.className = isAdult
+          ? 'px-4 py-1.5 rounded-lg text-sm font-semibold transition-all bg-white text-slate-900 shadow-sm'
+          : 'px-4 py-1.5 rounded-lg text-sm font-semibold transition-all text-slate-600 hover:text-slate-900';
+        el.btnYouth.className = !isAdult
+          ? 'px-4 py-1.5 rounded-lg text-sm font-semibold transition-all bg-white text-slate-900 shadow-sm'
+          : 'px-4 py-1.5 rounded-lg text-sm font-semibold transition-all text-slate-600 hover:text-slate-900';
+        const mode = MODES[modeKey];
+        state.ballX = 0;
+        state.ballY = mode.paDepth;
         render();
-      });
-      pitchCanvas.addEventListener("pointerup", () => { isDragging = false; });
+      }
 
-      shieldWidthEl.addEventListener("input", render);
-      approachDistEl.addEventListener("input", render);
-
-      document.querySelectorAll(".preset-btn[data-w]").forEach((btn) => {
-        btn.addEventListener("click", () => { shieldWidthEl.value = btn.dataset.w; render(); });
-      });
-      document.querySelectorAll(".preset-btn[data-d]").forEach((btn) => {
-        btn.addEventListener("click", () => { approachDistEl.value = btn.dataset.d; render(); });
-      });
-
-      document.getElementById("modeAdult").addEventListener("click", () => {
-        mode = "adult";
-        document.getElementById("modeAdult").classList.add("active");
-        document.getElementById("modeYouth").classList.remove("active");
+      function setBlockWidth(cm) {
+        const clamped = Math.max(10, Math.min(250, cm));
+        state.blockWidthCm = clamped;
+        el.widthRange.value = clamped;
+        el.widthNum.value = clamped;
+        document.querySelectorAll('.preset-width').forEach((btn) => {
+          const active = Number(btn.dataset.width) === clamped;
+          btn.className = active
+            ? 'preset-width px-2.5 py-1 text-xs font-medium rounded-lg border border-sky-500 bg-sky-50 text-sky-700 transition'
+            : 'preset-width px-2.5 py-1 text-xs font-medium rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-100 transition';
+        });
         render();
-      });
-      document.getElementById("modeYouth").addEventListener("click", () => {
-        mode = "youth";
-        document.getElementById("modeYouth").classList.add("active");
-        document.getElementById("modeAdult").classList.remove("active");
+      }
+
+      function setApproachDist(cm) {
+        const clamped = Math.max(0, Math.min(1000, cm));
+        state.approachDistCm = clamped;
+        el.distRange.value = clamped;
+        el.distNum.value = clamped;
         render();
+      }
+
+      // イベント登録
+      el.btnAdult.addEventListener('click', () => setMode('adult'));
+      el.btnYouth.addEventListener('click', () => setMode('youth'));
+
+      el.widthRange.addEventListener('input', (e) => setBlockWidth(Number(e.target.value)));
+      el.widthNum.addEventListener('input', (e) => {
+        const v = Number(e.target.value);
+        if (!Number.isNaN(v)) setBlockWidth(v);
       });
 
-      render();
+      el.distRange.addEventListener('input', (e) => setApproachDist(Number(e.target.value)));
+      el.distNum.addEventListener('input', (e) => {
+        const v = Number(e.target.value);
+        if (!Number.isNaN(v)) setApproachDist(v);
+      });
+
+      document.querySelectorAll('.preset-width').forEach((btn) => {
+        btn.addEventListener('click', () => setBlockWidth(Number(btn.dataset.width)));
+      });
+
+      document.querySelectorAll('.preset-ball').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const mode = MODES[state.modeKey];
+          const key = btn.dataset.preset;
+          if (key === 'left45') setBallWorld(-mode.paDepth, mode.paDepth);
+          if (key === 'center') setBallWorld(0, mode.paDepth);
+          if (key === 'right45') setBallWorld(mode.paDepth, mode.paDepth);
+          if (key === 'penalty') setBallWorld(0, mode.penaltyMark);
+          if (key === 'midfield') setBallWorld(0, mode.pitchLength / 2);
+        });
+      });
+
+      // Pointer Events（ドラッグ／タッチ）
+      function getPointerPos(e) {
+        const rect = el.pitchCanvas.getBoundingClientRect();
+        return { x: e.clientX - rect.left, y: e.clientY - rect.top };
+      }
+
+      el.pitchCanvas.addEventListener('pointerdown', (e) => {
+        state.isDragging = true;
+        el.pitchCanvas.setPointerCapture(e.pointerId);
+        const pos = getPointerPos(e);
+        const w = screenToWorld(pos.x, pos.y);
+        setBallWorld(w.x, w.y);
+      });
+
+      el.pitchCanvas.addEventListener('pointermove', (e) => {
+        if (!state.isDragging) return;
+        const pos = getPointerPos(e);
+        const w = screenToWorld(pos.x, pos.y);
+        setBallWorld(w.x, w.y);
+      });
+
+      el.pitchCanvas.addEventListener('pointerup', (e) => {
+        state.isDragging = false;
+        try { el.pitchCanvas.releasePointerCapture(e.pointerId); } catch (_) {}
+      });
+
+      el.pitchCanvas.addEventListener('pointercancel', () => {
+        state.isDragging = false;
+      });
+
+      window.addEventListener('resize', render);
+      window.addEventListener('load', () => setMode('adult'));
     })();
   </script>
 </body>
